@@ -68,7 +68,7 @@ comando. Interface se confere na tela de verdade, na largura de um celular.
 ## 6. Segurança
 
 [`checagem-de-seguranca`](../skills/checagem-de-seguranca/SKILL.md) no fim de toda implementação que cria ou muda uma
-superfície (rota, formulário, webhook, IA, porta). Varredor sem IA primeiro; depois as perguntas dos 17 riscos que a
+superfície (rota, formulário, webhook, IA, porta). Varredor sem IA primeiro; depois as perguntas dos 20 riscos que a
 mudança toca. Bloqueador achado = não publica. Para varredura ampla, o plugin `claude-security`.
 
 ## 7. Publicação

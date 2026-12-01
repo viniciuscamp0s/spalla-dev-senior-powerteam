@@ -16,7 +16,7 @@ O que você leva:
   [`docs/02-guia-das-habilidades.md`](docs/02-guia-das-habilidades.md).
 - **`/route`**: o Claude planeja e revisa como adversário, o Codex escreve o código. Quem escreve não aprova, e o
   código gasta a outra assinatura.
-- **Checagem de segurança com 17 riscos + infra**, cada um com onde procurar, como provar e como corrigir, mais um
+- **Checagem de segurança com 20 riscos + infra**, cada um com onde procurar, como provar e como corrigir, mais um
   varredor sem IA que roda em segundos.
 - **Economia de cota medida**, não palpite: onde vão os tokens novos numa semana real e o que corta cada pedaço.
 - **Uma trava de trabalho pesado** para várias sessões no mesmo computador não derrubarem umas às outras.

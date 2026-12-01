@@ -6,9 +6,15 @@ license: MIT
 
 # Checagem de segurança
 
-17 riscos de aplicação mais a infraestrutura, cada um com a pergunta certa, onde procurar, como provar e como
+20 riscos de aplicação mais a infraestrutura, cada um com a pergunta certa, onde procurar, como provar e como
 corrigir. Os 12 primeiros partem do guia "Vibe coding com segurança" (KipperDev, set/2026); os riscos 13 a 17 (CORS,
-clickjacking, enumeração de usuário, dado demais, token na URL) entraram depois, de checagens de pentest. Os exemplos
+clickjacking, enumeração de usuário, dado demais, token na URL) entraram depois, de checagens de pentest. Os riscos
+18 a 20 (aprovação que não amarra a ação, agente com poder demais ou memória envenenada, cadeia de fornecimento e
+CI), a porteira do achado, as âncoras de severidade, o verificador que tenta derrubar cada achado e as referências
+por domínio em `referencias/cloudflare-security-audit/` vêm da `security-audit-skill` da Cloudflare (MIT, commit
+`c1c8a8c`). Ficou de fora o modo de auditoria completa dela (6 fases, livro de cobertura, validadores de JSON):
+pesado para projeto pequeno, e um scanner multiagente com verificador (como o plugin `claude-security`) já cobre a
+varredura ampla. Os exemplos
 usam as stacks mais comuns de quem constrói com IA (Next.js, Supabase, Better Auth, PHP, nginx, Docker): troque pela
 sua.
 
@@ -61,12 +67,28 @@ Para cada superfície tocada, responda com evidência (`arquivo:linha`):
 | 15 | Enumeração de usuário | Login, "esqueci a senha" e cadastro respondem igual (texto, status, redirecionamento e tempo) para e-mail que existe e que não existe? **Prova:** duas chamadas iguais, um e-mail real e um inventado, comparando corpo, status e `curl -s -o /dev/null -w "%{http_code} %{time_total}\n"`. **Corrigir:** mesma frase e mesmo status ("Se o e-mail existir, enviamos o link"; "E-mail ou senha incorretos"); no login sem usuário, comparar contra um hash falso para o tempo não denunciar; e-mail de recuperação enviado fora do caminho da resposta; cadastro com e-mail existente responde como sucesso e avisa a pessoa por e-mail. Limite por IP e por e-mail (09) vale à parte |
 | 16 | Resposta com dado demais | Rota, ação ou página devolve a linha inteira do banco (`select *`, `returning *`, usuário inteiro) e deixa o front esconder? Não é o 06 (de quem é a linha): aqui é **quais colunas** saem. **Procurar:** `rg -n -e "select \*" -e "returning \*" -e "selectAll\(" -e "\.select\(\)" .` e espalhamento de linha no retorno (`...row`, `...user`). **Prova:** abrir a resposta crua e procurar `password`, `hash`, `token`, `secret`, e-mail ou telefone de outra pessoa, custo e campo interno. **Corrigir:** lista fixa de colunas em cada consulta; objeto de resposta montado à mão; componente de servidor passa ao cliente só os campos usados (o que cruza vai para o HTML) |
 | 17 | Token ou segredo na URL | Token, chave, senha ou id de sessão viaja na query string ou no caminho? A URL vai para o histórico, o log do proxy, o `Referer`, o analytics e o print. **Procurar:** `rg -n -e "[?&]token=" -e "[?&]key=" -e "[?&]secret=" -e "req\.query" -e "_GET\[" .` **Corrigir:** segredo em cabeçalho (`Authorization`), cookie HttpOnly ou corpo de POST. Link que precisa do token na URL (convite, redefinição de senha, aprovação) segue o 06 (128 bits, hash, validade curta, uso único), e a página troca o token por sessão e limpa a barra (`history.replaceState`), com `Referrer-Policy: no-referrer`. Logout revoga a sessão no servidor e troca de senha derruba as abertas; **prova:** copiar o cookie, sair, reusar e esperar 401 |
+| 18 | Aprovação que não amarra a ação | Agente que age no mundo (assistente no WhatsApp, agente de vendas, gerente de tarefas, sessão autônoma que espera um `APROVAR <id>`) só executa envio a cliente, dinheiro, exclusão ou publicação com a aprovação **do objeto exato**: ferramenta, argumentos completos já normalizados, destino, valor, validade e uso único? Retomada, reenvio ou novo turno do modelo não reaproveitam a aprovação para argumento mudado nem duplicam o efeito? Texto de terceiro que a IA leu (mensagem de grupo, lead, página) nunca dispara ação com a autoridade do dono sem pedido dele? **Procurar:** onde a aprovação é gravada e onde a ação lê os argumentos (o varredor marca `APROVAR`, `approvalId`, `autoApprove`). **Prova:** aprovar A, trocar o argumento antes da execução (ou repetir a chamada) e conferir que nada sai. **Corrigir:** a aprovação guarda o hash dos argumentos normalizados e a validade; a execução recalcula o hash depois do último ajuste e antes do efeito, e marca a aprovação como usada. Prompt de "peça confirmação" não é controle: o controle é do código |
+| 19 | Agente com poder demais ou memória envenenada | Sessão, subagente ou ferramenta que lê conteúdo de terceiro (WhatsApp, página, repositório, e-mail, resposta de MCP) roda com o mínimo de autoridade (sem `bypassPermissions` onde não precisa, sem segredo no ambiente, modo somente leitura nas contas que ela não opera)? O que volta de subagente ou MCP é tratado como dado? Memória durável (memória automática, arquivo de aprendizado, ficha do agente, `CLAUDE.md`) nunca grava como regra um texto vindo de terceiro? Descrição de ferramenta MCP nunca vale como permissão? **Procurar:** abertura de sessão com `bypassPermissions` (varredor), escrita em memória e quem a alimenta. **Prova:** traçar o caminho texto de terceiro → contexto → ferramenta com efeito; se existe, tem que haver trava no código entre os dois (lista fixa de destinos, risco 04, aprovação do 18). **Corrigir:** separar a leitura (sem ferramenta de efeito) da execução; memória só grava o que o dono disse ou o que foi medido |
+| 20 | Cadeia de fornecimento e CI | Repositório público aceita PR de estranho: workflow com `pull_request_target` ou `workflow_run` nunca faz checkout nem roda o código do PR com segredo ou token de escrita; `permissions: contents: read` por padrão; ação de terceiro (fora de `actions/*`) fixada por SHA; `npm ci` com lockfile; dependência nova passa no checklist de ferramenta aberta (linha Infra). Imagem Docker não leva `.env` nem `.git` (`.dockerignore` antes de `COPY . .`). **Procurar:** o varredor marca `pull_request_target`, ação de terceiro sem SHA e `COPY . .`. **Prova:** ler o gatilho, o `ref` do checkout e os segredos do job lado a lado. Tag flutuante de ação oficial (`actions/checkout@v4`) sem segredo no job é melhoria, não falha (porteira do passo 3) |
 | — | Infra | Docker publica porta por fora do firewall do sistema (o ufw não vê): porta só abre pela chain `DOCKER-USER` ou pelo proxy reverso. Imagem com versão fixada (nunca `:latest`). Versão sem alerta aberto (`gh api repos/<org>/<repo>/security-advisories`). Ferramenta aberta nova passa por checklist (licença, manutenção, permissões, telemetria, versão fixada) antes de entrar |
 
 ## Passo 3. Prova
 
-- Cada achado com o fluxo, `arquivo:linha`, a condição para explorar e o impacto, marcado como confirmado, suspeita
-  ou não verificado.
+- **Porteira do achado:** só é achado o que nomeia quem ataca (com menos confiança), o que ele controla, o controle
+  que devia segurar, a fronteira cruzada, quem ou o quê é atingido e o resultado observado ou observável. Boa prática
+  faltando sem ninguém atingido é **melhoria**, nunca falha. Efeito na própria conta de quem age não é fronteira
+  cruzada. Prompt de guarda não é controle.
+- **Confirmado, precisa conferir ou derrubado.** Confirmado tem o caminho inteiro no código e um resultado mínimo
+  local. Quando o fato decisivo está fora do código (painel do provedor, banco gerenciado, proxy reverso, nuvem), é
+  **precisa conferir**, com o fato exato que falta e como conferir, **sem severidade**. Derrubado fica escrito com o
+  motivo, para não voltar na próxima varredura.
+- **Severidade só no confirmado**, nunca maior que o impacto demonstrado: **crítica** (sem login: execução de
+  código, banco inteiro ou tomar a conta de qualquer um); **alta** (um controle derrotado por inteiro com
+  consequência: entrar sem login, ler ou escrever na org de outro, script salvo que roda para outros, execução de
+  código com login); **média** (fronteira violada com alcance limitado ou condição incomum); **baixa** (vaza dado
+  interno não secreto). Dúvida entre alta e média: o controle caiu inteiro ou só enfraqueceu? Sem o dano concreto,
+  é menor do que parece.
+- Cada achado com o fluxo, `arquivo:linha`, a condição para explorar e o impacto.
 - Teste negativo e positivo: entrada inválida recusada e válida aceita; conta A não lê nem altera B; excesso de
   tentativas dá 429; token reaproveitado é negado.
 - Nunca teste de carga em produção, nunca alterar dado real. Em produção, só GET de leitura no seu próprio domínio.
@@ -87,7 +109,12 @@ dependência externa. **Nunca "está seguro" só porque os testes passaram.**
 ## Varredura ampla
 
 Um subagente por sistema, num modelo intermediário, somente leitura, sem rede e sem abrir `.env`, devolvendo tabela
-de até 20 linhas; o modelo principal confirma cada achado antes de agir. Prompt-base em
-`referencias/prompt-varredura.md`. Infra ao vivo: regras do firewall, portas abertas (`ss -tlnH`), chain
+de até 20 linhas. **Cada achado marcado como confirmado vai a um segundo subagente, novo, que só recebe o achado e o
+código e tenta derrubá-lo** (modelo intermediário, somente leitura, sem ver o raciocínio do primeiro); o modelo
+principal decide com os dois. Prompt-base dos dois em `referencias/prompt-varredura.md`. O sistema tem IA, webhook,
+cadastro com várias orgs ou infra própria? O subagente lê também a referência do domínio, fixada da Cloudflare em
+`referencias/cloudflare-security-audit/` (IA e agentes, cadeia de fornecimento, isolamento entre orgs, abuso e custo,
+autenticação e sessão, navegador, nuvem e containers, webhook e filas; índice no `LEIA.md` dali): só a do domínio
+que o sistema tem, nunca todas. Infra ao vivo: regras do firewall, portas abertas (`ss -tlnH`), chain
 `DOCKER-USER`, GET nos caminhos que o subagente listar e a versão de cada imagem contra os alertas oficiais. Registre
 a varredura com data num arquivo do próprio repositório, para a próxima comparar.

@@ -17,6 +17,7 @@ Se você é autor de uma delas e quer outra forma de crédito, abra uma issue.
 | Revisar código | `code-review` (plugin oficial) | Anthropic | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 |
 | Simplificar código | `code-simplifier` (plugin oficial) | Anthropic | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 |
 | Segurança (varredura e triagem) | `claude-security` (plugin oficial) e o comando `/security-review` do Claude Code | Anthropic | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 |
+| Segurança (classes de ataque por domínio, porteira do achado, severidade, verificador) | `security-audit-skill`: entrou em parte na nossa `checagem-de-seguranca` (riscos 18 a 20, porteira, âncoras de severidade, verificador) e 8 referências por domínio copiadas sem alteração em `skills/checagem-de-seguranca/referencias/cloudflare-security-audit/`, com a licença ao lado, commit `c1c8a8c` | Cloudflare | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT |
 | Frontend com direção visual | `frontend-design` (plugin oficial) | Anthropic | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 |
 | Criar e medir skills | `skill-creator` (plugin oficial) | Anthropic | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 |
 | Manter o CLAUDE.md enxuto e atual | `claude-md-management` (plugin oficial) | Anthropic | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 |
@@ -52,14 +53,16 @@ uma instrução de foco, ou o resumo de passagem descrito em [`docs/03-economia-
 
 Os riscos 01 a 12 da skill [`checagem-de-seguranca`](skills/checagem-de-seguranca/SKILL.md) partem do guia "Vibe coding
 com segurança" (KipperDev, set/2026). O texto da skill, as perguntas por stack, os riscos 13 a 17 e o varredor são
-nossos.
+nossos. Os riscos 18 a 20, a porteira do achado, as âncoras de severidade, o verificador que tenta derrubar e as
+referências por domínio vêm da `security-audit-skill` da Cloudflare (MIT), reescritos na nossa forma; as referências
+entram sem alteração.
 
 ## O que é nosso (criado por nós)
 
 | Peça | O que é |
 |---|---|
 | [`skills/route`](skills/route/SKILL.md) | o Claude planeja e revisa, o Codex executa |
-| [`skills/checagem-de-seguranca`](skills/checagem-de-seguranca/SKILL.md) | 17 riscos + infra, com varredor sem IA |
+| [`skills/checagem-de-seguranca`](skills/checagem-de-seguranca/SKILL.md) | 20 riscos + infra, com varredor sem IA e verificador que tenta derrubar cada achado |
 | [`skills/execucao-enxuta`](skills/execucao-enxuta/SKILL.md) | código mínimo só na fase de execução, sem cortar escopo (adaptada do ponytail, MIT) |
 | [`skills/checkpoint-de-raciocinio`](skills/checkpoint-de-raciocinio/SKILL.md) | transforma um "sempre/nunca" em regra permanente no lugar certo |
 | [`ferramentas/trava.sh`](ferramentas/trava.sh) | um trabalho pesado por vez no PC, entre todas as sessões |

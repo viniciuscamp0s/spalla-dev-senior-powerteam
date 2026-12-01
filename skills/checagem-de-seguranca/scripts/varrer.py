@@ -1,6 +1,6 @@
 """Varredor de sinais de risco da checagem de segurança (custo zero de token).
 
-Aponta, por risco do padrão (01 a 12 + infra; 13 a 17 pela checklist do SKILL.md), as linhas que pedem conferência
+Aponta, por risco do padrão (01 a 12, 18 a 20 + infra; 13 a 17 pela checklist do SKILL.md), as linhas que pedem conferência
 humana ou da IA. Não prova que algo é seguro: só acha o que é procurável por
 texto. O resto é a checklist manual do SKILL.md.
 
@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 
 EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".php", ".py", ".html", ".sql",
-        ".json", ".yml", ".yaml", ".conf", ".sh", ".gs", ".env"}
+        ".json", ".yml", ".yaml", ".conf", ".sh", ".gs", ".env", ".ps1", ""}
+# "" = arquivo sem extensão (Dockerfile); só entra se o nome casar com NOMES_SEM_EXT.
+NOMES_SEM_EXT = {"dockerfile", "containerfile"}
 IGNORAR = re.compile(r"(node_modules|\.next|dist|build|_BACKUP-GIT|/tmp/|\.test\.|\.spec\.|"
                      r"/tests?/|package-lock|varrer\.py)")
 
@@ -55,6 +57,14 @@ REGRAS = [
      r"(image:\s*[\w./-]+(:latest)?\s*$|FROM\s+[\w./-]+:latest)"),
     ("infra", "listagem de pasta ou arquivo de dado servido",
      r"(autoindex\s+on|state\.json|\.sqlite|\.key\b)"),
+    ("18", "aprovação ou ação de agente sem amarrar o objeto aprovado (conferir argumentos, destino, validade, uso único)",
+     r"(\bAPROVA(R|DO)\b|approv(e|al)Id|aprovacao(Id)?\s*[:=]|autoApprove|auto_approve)"),
+    ("19", "sessão ou agente com autoridade ampla (conferir se lê texto de terceiro)",
+     r"(bypassPermissions|dangerously-skip-permissions|--dangerously|allowedTools\s*[:=]\s*\[?\s*[\"']\*)"),
+    ("20", "CI que roda código de PR com segredo ou ação de terceiro sem SHA fixo",
+     r"(pull_request_target|workflow_run|uses:\s*(?!actions/)[\w.-]+/[\w.-]+@(main|master|v?\d+(\.\d+)?)\s*$)"),
+    ("20", "build que pode levar segredo para a imagem (conferir .dockerignore)",
+     r"(^\s*COPY\s+\.\s+\.|^\s*ADD\s+\.\s)"),
 ]
 COMPILADAS = [(r, d, re.compile(p, re.IGNORECASE)) for r, d, p in REGRAS]
 MASCARA = re.compile(r"([A-Za-z0-9_\-]{4})[A-Za-z0-9_\-]{12,}")
@@ -92,6 +102,8 @@ def linhas_do_arquivo(p):
             yield from linhas_do_arquivo(f)
         return
     if not p.is_file() or p.suffix.lower() not in EXTS or p.stat().st_size > 2_000_000:
+        return
+    if p.suffix == "" and p.name.lower() not in NOMES_SEM_EXT:
         return
     try:
         texto = p.read_text(encoding="utf-8", errors="replace")
