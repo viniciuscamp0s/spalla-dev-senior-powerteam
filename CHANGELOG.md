@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 (01/12/2026)
+
+- `route`, passo 3: **triagem dos achados de outro revisor** (`/code-review`, plugin de segurança, juiz de outro modelo)
+  antes da próxima rodada: cada um vira aceito, recusado ou adiado, com motivo conferível (arquivo e linha, teste,
+  regra). Bloqueador nunca é adiado; recusou mais da metade, relê o diff antes de aprovar. Ideia do `100x-judge`
+  (DeadInternetStudios/100x-engineer-skill, MIT), crédito no `CREDITOS.md`.
+- Nova ferramenta `ferramentas/conferir-skills.mjs`: confere o cabeçalho de todo `SKILL.md` em YAML estrito (valor
+  sem aspas com `palavra: palavra` ou ` #`, aspas sem fechar, caractere especial no início) e a descrição até 1024
+  caracteres. Agente de parser estrito (Codex, Cursor, Gemini, upload no claude.ai) pula a skill quebrada em silêncio.
+  Ideia do `tests/check.mjs` do inkworks-skill (Moh4696, MIT). Entrou nos testes (`npm test`).
+- Erro corrigido: a descrição da `checkpoint-de-raciocinio` tinha `palavra: palavra` sem aspas e quebrava o YAML
+  estrito; agora vai entre aspas duplas.
+
 ## 1.1.0 (28/11/2026)
 
 - `checagem-de-seguranca` passa de 17 para 20 riscos: **18** aprovação que não amarra a ação (hash dos argumentos

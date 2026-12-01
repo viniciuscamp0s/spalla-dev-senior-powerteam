@@ -1,6 +1,6 @@
 ---
 name: checkpoint-de-raciocinio
-description: Ensina um "modo de pensar" novo à sua estrutura de IA, de forma permanente. Use quando o usuário invocar /checkpoint-de-raciocinio ou disser "isso é um checkpoint", "aprenda esse modo de pensar", "quero que você repita esse raciocínio sozinho da próxima vez", ou quando ele corrigir um raciocínio com "sempre" ou "nunca". Não executa tarefa: captura o padrão por trás de um raciocínio que acabou de acontecer e grava na skill ou no documento de regras que vai usá-lo de novo.
+description: "Ensina um \"modo de pensar\" novo à sua estrutura de IA, de forma permanente. Use quando o usuário invocar /checkpoint-de-raciocinio ou disser \"isso é um checkpoint\", \"aprenda esse modo de pensar\", \"quero que você repita esse raciocínio sozinho da próxima vez\", ou quando ele corrigir um raciocínio com \"sempre\" ou \"nunca\". Não executa tarefa: captura o padrão por trás de um raciocínio que acabou de acontecer e grava na skill ou no documento de regras que vai usá-lo de novo."
 license: MIT
 ---
 

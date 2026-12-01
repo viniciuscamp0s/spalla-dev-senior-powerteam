@@ -67,6 +67,7 @@ não são redistribuídas: a instalação baixa cada uma do repositório origina
 ```bash
 npm test                         # testes (node --test): estrutura das skills, links e a trava
 node ferramentas/varredura.mjs   # varredura de privacidade antes de publicar um fork
+node ferramentas/conferir-skills.mjs   # cabeçalho das skills em YAML estrito
 ```
 
 ## Licença e créditos

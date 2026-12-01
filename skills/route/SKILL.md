@@ -140,6 +140,12 @@ Procure:
 
 Não corrija você mesmo. Aqui o seu papel é só achar o problema.
 
+Achado que chega de outro revisor (`/code-review`, `claude-security`, juiz de outro modelo) entra numa triagem antes da
+próxima rodada: cada um vira **aceito**, **recusado** ou **adiado**, com um motivo que dá para conferir (arquivo e linha,
+teste, regra). Bloqueador nunca é adiado. Se você recusou mais da metade, releia o diff antes de aprovar: o mais provável
+é que o erro seja da leitura, não do revisor. *(Triagem do `100x-judge`, DeadInternetStudios/100x-engineer-skill, MIT,
+commit ebe7c04.)*
+
 ## 4. Iterar ou aprovar
 
 - **Achou problema real:** escreva a correção específica (o que está errado e o que deve virar) e retome a sessão

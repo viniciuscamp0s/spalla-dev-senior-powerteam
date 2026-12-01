@@ -43,3 +43,13 @@ test('links relativos dos documentos apontam para arquivos que existem', () => {
   }
   assert.deepEqual(quebrados, []);
 });
+
+test('cabeçalho de todo SKILL.md passa no YAML estrito (conferir-skills)', async () => {
+  const { conferirCabecalho } = await import('./conferir-skills.mjs');
+  const pastas = readdirSync(SKILLS).filter((n) => statSync(join(SKILLS, n)).isDirectory());
+  for (const p of pastas) {
+    const erros = conferirCabecalho(readFileSync(join(SKILLS, p, 'SKILL.md'), 'utf8'));
+    assert.deepEqual(erros, [], `${p}: ${erros.join('; ')}`);
+  }
+  assert.ok(conferirCabecalho('---\nname: x\ndescription: Faz algo: quebra\n---\n').length > 0);
+});

@@ -33,6 +33,8 @@ Se você é autor de uma delas e quer outra forma de crédito, abra uma issue.
 | Animação na web | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-utils`, `gsap-react`, `gsap-performance`, `gsap-frameworks` | GreenSock | [greensock/gsap-skills](https://github.com/greensock/gsap-skills) | MIT (a biblioteca GSAP tem licença própria, gratuita inclusive para uso comercial) |
 | 3D na web | `threejs-fundamentals`, `-geometry`, `-materials`, `-lighting`, `-textures`, `-animation`, `-loaders`, `-shaders`, `-postprocessing`, `-interaction` | CloudAI-X | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | MIT |
 | Afiar um plano antes do código (entrevista implacável) | `grill-me` | Matt Pocock | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
+| Revisão: triagem de achados de outro revisor (aceito, recusado ou adiado, com motivo conferível) virou um passo da nossa [`route`](skills/route/SKILL.md) (só a regra, com as nossas palavras) | `100x-judge` (do `100x-engineer-skill`) | DeadInternetStudios | [DeadInternetStudios/100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill) (commit `ebe7c04`) | MIT |
+| Conferência do cabeçalho das skills em YAML estrito: inspirou o nosso [`conferir-skills.mjs`](ferramentas/conferir-skills.mjs) (código nosso) | `tests/check.mjs` do `inkworks-skill` | Moh4696 | [Moh4696/inkworks-skill](https://github.com/Moh4696/inkworks-skill) | MIT |
 | Achar e instalar skills | `find-skills` e a CLI `npx skills` | Vercel | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT |
 
 **Passagem de sessão (handoff).** Usamos uma skill de compactação de contexto (`compactador-de-contexto`) cuja origem
