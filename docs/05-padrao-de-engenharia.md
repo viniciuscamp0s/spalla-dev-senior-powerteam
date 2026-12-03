@@ -23,7 +23,10 @@ divergências da seção 3 e com as 10 regras de observabilidade da seção 4, q
 
 1. **Menor mudança completa.** Reutilizar o que existe; nada de abstração, opção ou dependência que ninguém pediu.
 2. **Arquivo presente ≠ configurado ≠ testado.** "Pronto" diz qual dos três foi provado, com o comando que provou.
-3. **Correção de bug vem com reprodução e teste de regressão** quando viável.
+3. **Correção de bug vem com reprodução e teste de regressão** quando viável. Defeito só se afirma depois de
+   reproduzir 3 de 3 vezes contra um controle que não falha, mudando **uma condição de cada vez** (nova tentativa,
+   resposta perdida, relógio que pula, publicação no meio de um job, a mesma pessoa em duas abas). *(Princípio do
+   [breken](https://breken.ai), serviço fechado: só a ideia.)*
 4. **Validar fronteira em runtime** (Zod ou equivalente) em formulário, rota, webhook e resposta de API externa. Tipo
    TypeScript não é validação.
 5. **Teto de 350 linhas por arquivo de código novo.** Legado não se refatora em massa: arquivo que a tarefa já mexe e
@@ -52,7 +55,7 @@ divergências da seção 3 e com as 10 regras de observabilidade da seção 4, q
 | ESLint com regras locais | Biome no pre-commit | Mesma função, mais rápido; o toolkit cobre Biome |
 | Sem hook de pre-commit/pre-push | Trava de segredo + typecheck + lint no pre-commit, testes no pre-push | Segredo vazado é prioridade máxima; hook é trava técnica, não preferência |
 | 3 a 8 ciclos de revisão após cada implementação | Proporcional ao risco, com o custo estimado: 1 em mudança comum, 3+ em dinheiro, auth, banco e dado pessoal | Orçamento de tokens |
-| Plugins de "escreva menos" (Caveman, Ponytail) injetados em toda sessão | Não instalar os plugins: o que só o Ponytail tinha virou a skill `execucao-enxuta`, carregada só na execução (ver [`03-economia-de-cota.md`](03-economia-de-cota.md)) | Gancho em toda sessão custa tokens também no planejamento e na revisão, onde "faça o mínimo" corta escopo |
+| Plugins de "escreva menos" ([Caveman](https://github.com/JuliusBrussee/caveman), Ponytail) injetados em toda sessão | Não instalar os plugins. O que só o Ponytail tinha virou a skill `execucao-enxuta`, carregada só na execução (ver [`03-economia-de-cota.md`](03-economia-de-cota.md)). Do Caveman entraram só duas regras, nas nossas palavras: nenhum texto entre chamadas de ferramenta de rotina, e o formato curto de retorno do subagente de busca. A voz em fragmentos fica de fora: atrapalha o relatório final e mediu de 0% a 8,5% de economia em testes independentes (issues #733, #1323 e #1519 do repositório) | Gancho em toda sessão custa tokens também no planejamento e na revisão, onde "faça o mínimo" corta escopo; plugin de terceiro sem ganho medido sobre regra que já temos não entra |
 | Nove documentos de projeto | Preservar o documento canônico que o projeto já tem; sistema novo usa os nove | Nunca criar fonte concorrente |
 | `AGENTS.md` compartilhado + `CLAUDE.md` ponte | Adotado em sistema novo; nos existentes, quando o Codex passar a executar ali com frequência | O Codex lê `AGENTS.md`, não `CLAUDE.md` |
 
@@ -83,7 +86,45 @@ falta executar a volta) → 1, 2 e 3 juntas no logger central (um arquivo muda, 
 ## 5. Antes de dizer "pronto" em qualquer sistema
 
 - Typecheck limpo, lint limpo, testes do que foi tocado verdes, build ok.
-- Mudança visível conferida na tela, na largura de um celular quando for interface.
+- **Tela conferida por comando:** `node ferramentas/conferir-390.mjs <url>` (com
+  `--login <urlDoLogin> --email <email> --senha-env <VARIAVEL>` quando a tela pede entrada; a senha nunca vai por
+  argumento) abre a tela no navegador sem janela (Chrome ou Edge; outro caminho com `--navegador`) a 390 e 1440 px,
+  em claro e escuro, salva os 4 prints numa pasta e acusa, sem IA, rolagem horizontal, texto cortado, alvo de toque
+  menor que 44 px (só no celular) e número partido (moeda separada do valor). Sai com código 1 se achar algo: corrija
+  e rode de novo até zerar. Página animada por rolagem (landing com Lenis, GSAP ou cenas presas) leva `--rolagem`:
+  11 paradas de 0 a 100% com print de cada uma, acusando cena travada, rolagem horizontal que só aparece no meio e
+  fonte que falhou. Custo zero, cerca de 15 s por tela. Substitui a conferência de largura feita no olho.
+- Mudança de comportamento visível percorrida **como quem usa, e não como quem construiu**: a pessoa com pressa que
+  clica duas vezes, a que abre em duas abas, a que volta pelo botão do navegador, a que perde a conexão no meio
+  (usuários simulados com intenção e pouca paciência, princípio do breken).
 - Nenhuma das 10 regras piorou (log novo é JSON, erro novo leva stack, rota nova passa pelo request ID).
 - Deploy só pelo script do sistema, conferido no deep health depois de subir.
 - Fase da [`checagem-de-seguranca`](../skills/checagem-de-seguranca/SKILL.md).
+
+## 6. Antes de instalar ou rodar ferramenta de terceiro
+
+Vale para repositório, skill, plugin, MCP ou pacote novo, antes de qualquer decisão de adotar.
+
+1. **Executar código de terceiro (teste, build, script) só isolado:** pasta de rascunho e ambiente vazio, sem herdar
+   segredo nem a pasta pessoal:
+   `env -i PATH="<pasta do node>:/usr/bin" HOME="<rascunho>" USERPROFILE="<rascunho>" TEMP="<rascunho>" TMP="<rascunho>" <comando>`.
+   Numa medição nossa no Windows, o ambiente caiu de 103 para 8 variáveis e o código deixou de achar as credenciais do
+   agente e o login do `gh`. **Limite:** isso não é isolamento do sistema operacional; caminho absoluto ainda alcança
+   seus arquivos. Código que não foi lido inteiro não roda na sua máquina. Quando o teste pede rede fechada ou o código
+   é grande demais para ler, rode em container descartável
+   (`docker run --rm --network none --read-only --memory 1g --pids-limit 256 -v <cópia>:/w:ro`, escrita só num
+   `--tmpfs`). Princípio do requisito de execução da
+   [security-audit-skill](https://github.com/cloudflare/security-audit-skill) da Cloudflare (MIT).
+2. **Pré-varredura sem IA, antes da leitura à mão e no ambiente vazio do item 1:**
+   `npx -y safe-anything@1.2.0 <cópia> --offline --severity high --fail-on never`
+   ([safe-anything](https://github.com/erkamyaman/safe-anything), MIT, Rust; conferimos o binário do pacote npm contra
+   o `SHA256SUMS` da release; sem telemetria; `--offline` não usa rede). Em cerca de 3 s aponta `curl | sh` em hook e
+   skill, Unicode invisível e texto de injeção em instrução de agente, MCP sem versão fixa ou com token em texto puro,
+   `bypassPermissions` e segredo escrito.
+3. **Achado é pista para a leitura, nunca veredito.** Rodada nas nossas próprias skills e ferramentas, deu 60 achados;
+   os 13 graves, conferidos um a um, eram todos falsos (fixture de teste, leitura de arquivo de ambiente, texto de
+   exemplo, identificador já validado). Por isso ela não entra como portão das nossas implementações nem no
+   pre-commit.
+4. **Depois, o checklist:** licença, manutenção, rede, chaves, execução de código, hooks, permissões, telemetria e
+   versão fixada. Sem licença, entra só o princípio, reescrito, com crédito de inspiração.
+

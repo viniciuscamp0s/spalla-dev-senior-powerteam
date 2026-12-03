@@ -35,6 +35,10 @@ Se você é autor de uma delas e quer outra forma de crédito, abra uma issue.
 | Afiar um plano antes do código (entrevista implacável) | `grill-me` | Matt Pocock | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
 | Revisão: triagem de achados de outro revisor (aceito, recusado ou adiado, com motivo conferível) virou um passo da nossa [`route`](skills/route/SKILL.md) (só a regra, com as nossas palavras) | `100x-judge` (do `100x-engineer-skill`) | DeadInternetStudios | [DeadInternetStudios/100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill) (commit `ebe7c04`) | MIT |
 | Conferência do cabeçalho das skills em YAML estrito: inspirou o nosso [`conferir-skills.mjs`](ferramentas/conferir-skills.mjs) (código nosso) | `tests/check.mjs` do `inkworks-skill` | Moh4696 | [Moh4696/inkworks-skill](https://github.com/Moh4696/inkworks-skill) | MIT |
+| Pré-varredura sem IA de repositório de terceiro antes de adotar (usada pela linha de comando, versão fixada; plugin, MCP e GitHub Action ficam de fora) | `safe-anything` | erkamyaman | [erkamyaman/safe-anything](https://github.com/erkamyaman/safe-anything) | MIT |
+| Duas regras de resposta enxuta (sem texto entre chamadas de rotina; retorno curto do subagente de busca), com as nossas palavras; o plugin não é instalado | `caveman` | Julius Brussee | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Apache-2.0 |
+| Reprodução 3 de 3 contra controle e usuários simulados impacientes (só a ideia) | `breken` | breken | [breken.ai](https://breken.ai) | serviço fechado: nada copiado |
+| Conferência de página animada por rolagem: ideia do `scrollshot.mjs`, reescrita do zero no nosso [`conferir-390.mjs`](ferramentas/conferir-390.mjs) | `ai-studio-skill` | scrolltide | [scrolltide/ai-studio-skill](https://github.com/scrolltide/ai-studio-skill) | MIT (a parte da skill; a pasta `library/` tem outra licença) |
 | Achar e instalar skills | `find-skills` e a CLI `npx skills` | Vercel | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT |
 
 **Passagem de sessão (handoff).** Usamos uma skill de compactação de contexto (`compactador-de-contexto`) cuja origem
@@ -68,6 +72,7 @@ entram sem alteração.
 | [`skills/execucao-enxuta`](skills/execucao-enxuta/SKILL.md) | código mínimo só na fase de execução, sem cortar escopo (adaptada do ponytail, MIT) |
 | [`skills/checkpoint-de-raciocinio`](skills/checkpoint-de-raciocinio/SKILL.md) | transforma um "sempre/nunca" em regra permanente no lugar certo |
 | [`ferramentas/trava.sh`](ferramentas/trava.sh) | um trabalho pesado por vez no PC, entre todas as sessões |
+| [`ferramentas/conferir-390.mjs`](ferramentas/conferir-390.mjs) | conferência de tela sem IA e sem dependência: 390 e 1440 px, claro e escuro, e a rolagem inteira |
 | [`docs/`](docs/) | o fluxo de ponta a ponta, o guia das habilidades, o padrão de engenharia, os erros que já cometemos |
 | [spalla-senior-agente-economia-token](https://github.com/viniciuscamp0s/spalla-senior-agente-economia-token) | diagnóstico e correção de desperdício de cota (repositório próprio, MIT) |
 | [webster-maestro-de-agentes](https://github.com/viniciuscamp0s/webster-maestro-de-agentes) | o Maestro: um agente só que divide, escolhe modelo, abre e acompanha as sessões (repositório próprio) |

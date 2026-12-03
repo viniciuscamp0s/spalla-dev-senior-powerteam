@@ -19,6 +19,8 @@ O que você leva:
 - **Checagem de segurança com 20 riscos + infra**, cada um com onde procurar, como provar e como corrigir, mais um
   varredor sem IA que roda em segundos.
 - **Economia de cota medida**, não palpite: onde vão os tokens novos numa semana real e o que corta cada pedaço.
+- **Conferência de tela por comando** ([`ferramentas/conferir-390.mjs`](ferramentas/conferir-390.mjs)): celular e desktop,
+  claro e escuro, sem IA.
 - **Uma trava de trabalho pesado** para várias sessões no mesmo computador não derrubarem umas às outras.
 - **O padrão de engenharia** com as 10 regras de observabilidade de produção (request ID, log JSON, health detalhado,
   rollback automático...).
@@ -49,7 +51,7 @@ comandos oficiais deles, copia as nossas skills e testa.
 |---|---|
 | Planejar | `superpowers:brainstorming`, `grill-me`, `superpowers:writing-plans`, `feature-dev` |
 | Executar | [`route`](skills/route/SKILL.md), [`execucao-enxuta`](skills/execucao-enxuta/SKILL.md), `superpowers:subagent-driven-development`, `dispatching-parallel-agents`, `executing-plans`, `using-git-worktrees` |
-| Testar | `superpowers:test-driven-development`, `verification-before-completion` |
+| Testar | `superpowers:test-driven-development`, `verification-before-completion`, [`conferir-390.mjs`](ferramentas/conferir-390.mjs) |
 | Depurar | `superpowers:systematic-debugging` |
 | Revisar | `code-review`, `code-simplifier`, `superpowers:requesting-code-review`, `untangle-codebase` (diagnóstico) |
 | Segurança | [`checagem-de-seguranca`](skills/checagem-de-seguranca/SKILL.md), `/security-review`, `claude-security` |

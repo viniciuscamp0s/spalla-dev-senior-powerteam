@@ -32,6 +32,7 @@ conferência, o mais forte só para julgamento.
 |---|---|
 | `superpowers:test-driven-development` | Toda funcionalidade com regra de negócio e toda correção de bug |
 | `superpowers:verification-before-completion` | Antes de dizer "pronto", "corrigido" ou "passou" |
+| [`conferir-390.mjs`](../ferramentas/conferir-390.mjs) (nossa) | Antes de dizer pronta qualquer tela: 390 e 1440 px, claro e escuro, sem IA; `--rolagem` para página animada por rolagem |
 
 ## Depurar
 

@@ -28,6 +28,8 @@ publicar qualquer coisa: é mais barato aprender aqui do que em produção.
 | A conferência visual foi feita numa camada isolada e escondeu o defeito da composição final | Confira o resultado composto, nunca a parte |
 | "Feito" relatado sem ninguém ter visto a tela logada | O relato lista o que não foi verificado, em vez de omitir |
 | Um subagente declarou o arquivo trocado; os bytes eram os da versão antiga | Confira por hash, tamanho ou commit no artefato servido, nunca pela declaração do agente |
+| A expressão que lia o número de uma opção perdeu a barra invertida (`d+` no lugar de `\d+`) e o valor passado era recusado | Opção nova só está pronta com o teste dela rodado; teste escrito e não rodado não prova nada |
+| O detector de cena travada comparava prints e a barra de rolagem, que anda a cada parada, fazia telas travadas parecerem diferentes | Esconda a barra de rolagem antes de comparar prints; o teste ponta a ponta no navegador real é o que pega isso |
 
 ## Sessões, cota e contexto
 
@@ -64,6 +66,13 @@ publicar qualquer coisa: é mais barato aprender aqui do que em produção.
 | Rota de entrada lia o corpo antes de checar o segredo | Segredo comparado em tempo constante antes de ler o corpo; recusa sem processar |
 | Repositório público quase saiu com termos internos | Varredura de privacidade antes do commit e de novo no `pre-push` |
 | Autorização dada no chat não destravou ação com custo no modo automático | Autorização no chat não substitui a permissão configurada; ação com dinheiro pede o sim explícito |
+
+## Ferramentas de terceiros
+
+| Erro | Regra |
+|---|---|
+| Um binário de terceiro, mesmo conferido pelo hash e sem rede, rodou numa sessão com o ambiente inteiro herdado | Código de terceiro só roda no ambiente vazio, inclusive a própria ferramenta de varredura (ver [`05-padrao-de-engenharia.md`](05-padrao-de-engenharia.md), seção 6) |
+| Uma ferramenta foi rejeitada várias vezes por parecer com o que já tínhamos; a leitura funda achou um pedaço que faltava | A pergunta é "o que isso faz que ainda não fazemos?"; sobreposição parcial nunca é motivo de rejeição |
 
 ## Git e repositório
 

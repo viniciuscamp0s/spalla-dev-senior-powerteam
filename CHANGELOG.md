@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (03/12/2026)
+
+- Nova ferramenta [`ferramentas/conferir-390.mjs`](ferramentas/conferir-390.mjs), com teste: abre a tela a 390 e
+  1440 px, em claro e escuro, e acusa sem IA rolagem horizontal, texto cortado, alvo de toque abaixo de 44 px e número
+  partido; `--rolagem` confere a página animada de 0 a 100%. Erro corrigido: `--rolagem 4` recusava o número (barra
+  invertida perdida na expressão).
+- Padrão de engenharia, seção 6 nova: **antes de instalar ou rodar ferramenta de terceiro** (ambiente vazio ou
+  container descartável; pré-varredura sem IA com `safe-anything` fixado; achado é pista, nunca veredito).
+- Acordo 3: defeito só se afirma depois de reproduzir 3 de 3 vezes contra um controle, mudando uma condição por vez.
+- "Antes de dizer pronto": tela conferida por comando e percorrida como quem usa.
+- Caveman: o plugin continua de fora; entraram só duas regras de resposta enxuta.
+- Erros que já cometemos: seção "Ferramentas de terceiros".
+
 ## 1.2.0 (01/12/2026)
 
 - `route`, passo 3: **triagem dos achados de outro revisor** (`/code-review`, plugin de segurança, juiz de outro modelo)
