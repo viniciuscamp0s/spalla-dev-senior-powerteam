@@ -1,6 +1,6 @@
 {
   "name": "spalla-dev-senior-powerteam",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "As habilidades de desenvolvimento com IA que usamos todo dia, agrupadas por função (planejar, executar com subagentes, testar, depurar, revisar, segurança, economia de cota, orquestrar sessões, frontend), com crédito a cada autor e as nossas em versão universal.",
   "type": "module",
   "license": "MIT",

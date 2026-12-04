@@ -47,7 +47,7 @@ Escolha o executor pelo tipo de trabalho:
 Regras que valem em toda execução: menor mudança completa, com a skill
 [`execucao-enxuta`](../skills/execucao-enxuta/SKILL.md) carregada só nesta etapa (no planejamento e na revisão ela
 cortaria escopo); um escritor por arquivo; trabalho pesado (build, suíte de
-testes, deploy) pela [trava](../ferramentas/trava.sh), um por vez no computador.
+testes, deploy) pela [trava](../ferramentas/trava.sh), em fila e sem estourar a memória.
 
 ## 4. Revisão
 

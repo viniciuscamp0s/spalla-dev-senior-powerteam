@@ -47,8 +47,14 @@ publicar qualquer coisa: é mais barato aprender aqui do que em produção.
 
 | Erro | Regra |
 |---|---|
-| Cinco sessões rodando testes ao mesmo tempo num PC de 16 GB derrubaram umas às outras o dia inteiro | Trabalho pesado passa pela [trava](../ferramentas/trava.sh), um por vez no computador |
+| Cinco sessões rodando testes ao mesmo tempo num PC de 16 GB derrubaram umas às outras o dia inteiro | Trabalho pesado passa pela [trava](../ferramentas/trava.sh) |
 | Frentes disputavam a mesma trava sem ordem de chegada; uma esperou horas | Fila com ordem de chegada e teto de espera por chamada |
+| Uma vaga fixa por computador: 21 frentes em ~28 h, espera média de 157 min e 91 saídas por tempo esgotado, com memória sobrando | Vaga medida pela memória: o pico de cada comando é amostrado, e o segundo só entra se couber |
+| Quem esgotava a espera tinha o lugar reservado por 5 min segurando a vez e, vencido o prazo, ia para o fim da fila | A hora de chegada fica guardada por 75 min, sem segurar a vaga de quem está presente |
+| Quem terminava soltava a trava que já era de outro processo | Ao sair, só se apaga a vaga que ainda é deste processo |
+| Um comando grande era ultrapassado por pequenos sem parar | Com prioridade ou mais de 20 min de espera, ninguém o ultrapassa |
+| No Git Bash, pasta com colchete no nome fazia o Node não achar o arquivo de regras, e o erro escondido deixava a trava no modo mínimo sem avisar | Caminho do script resolvido com `pwd -W`, e teste que confere o efeito (a linha no registro), não só o código de saída |
+| Trocar o script da trava com sessões rodando quebrava quem estava dentro (o bash lê o arquivo aos poucos) | Script inteiro entre chaves, e a troca é escrever ao lado e mover por cima |
 | Falta de memória derrubou processos de outra frente no meio de uma rodada | Meça a memória livre antes de abrir frente pesada |
 | Três chamadas simultâneas a um serviço externo voltaram com erro; uma por vez era mais rápida no total | Limite de concorrência por serviço externo |
 | Duas sessões abertas na mesma pasta, e o trabalho de uma sumiu | Uma pasta, uma sessão: confira se já há sessão viva antes de abrir |

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0 (04/12/2026)
+
+- [`trava.sh`](ferramentas/trava.sh) refeita, com as decisões em [`trava-regras.mjs`](ferramentas/trava-regras.mjs) e
+  testes: **fila por ordem de chegada com prioridade**, **segunda vaga quando a memória comporta** (pico medido por
+  comando, margem de 1,5 GB, proteção contra quem espera demais), hora de chegada guardada por 75 min para quem esgota a
+  espera, registro de cada pedido e relatório de espera (`trava-regras.mjs relatorio`).
+- Para quem já usava: mesmo comando de antes e uma vaga só por padrão; a segunda se libera com `~/.travas/vagas`.
+- Erros corrigidos: reserva que segurava a vez e depois jogava para o fim da fila; quem terminava soltava a vaga de
+  outro; troca do script com sessões rodando; no Git Bash, pasta com colchete no nome fazia o Node não achar as regras
+  e a trava caía calada no modo mínimo.
+
 ## 1.3.0 (03/12/2026)
 
 - Nova ferramenta [`ferramentas/conferir-390.mjs`](ferramentas/conferir-390.mjs), com teste: abre a tela a 390 e

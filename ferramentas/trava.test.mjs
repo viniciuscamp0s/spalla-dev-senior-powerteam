@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,4 +56,23 @@ test('dois comandos ao mesmo tempo nunca rodam juntos', { skip: !temBash }, asyn
   });
   const [a, b] = await Promise.all([um(), um()]);
   assert.deepEqual([a, b], [0, 0]);
+});
+
+test('quem esgota a espera guarda a hora de chegada para a próxima chamada', { skip: !temBash }, () => {
+  const p = pasta();
+  mkdirSync(join(p, 'pesada.lock'));
+  // sem linha de pid e recente: a vaga não pode ser desfeita
+  writeFileSync(join(p, 'pesada.lock', 'dono'), `desde=${Math.floor(Date.now() / 1000)}\n`);
+  const r = rodar({ TRAVA_PASTA: p, TRAVA_ESPERA_S: '1', TRAVA_INTERVALO_S: '1', TRAVA_QUEM: 'frente-a' }, 'pesada', 'true');
+  assert.equal(r.status, 75);
+  assert.match(readFileSync(join(p, 'pesada.lugar', 'frente-a'), 'utf8'), /^\d+ \d+/);
+  const s = rodar({ TRAVA_PASTA: p, TRAVA_SO_SE_COUBER: '1' }, 'pesada', 'true');
+  assert.equal(s.status, 76);
+});
+
+test('registra entrada e saída no log da fila', { skip: !temBash }, () => {
+  const p = pasta();
+  assert.equal(rodar({ TRAVA_PASTA: p }, 'pesada', 'true').status, 0);
+  const log = readFileSync(join(p, 'pesada.log.jsonl'), 'utf8');
+  for (const ev of ['pediu', 'entrou', 'saiu']) assert.ok(log.includes(`"ev":"${ev}"`), ev);
 });
