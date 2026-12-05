@@ -21,6 +21,8 @@ O que você leva:
 - **Economia de cota medida**, não palpite: onde vão os tokens novos numa semana real e o que corta cada pedaço.
 - **Conferência de tela por comando** ([`ferramentas/conferir-390.mjs`](ferramentas/conferir-390.mjs)): celular e desktop,
   claro e escuro, sem IA.
+- **Regra que aponta para arquivo que sumiu é acusada** ([`ferramentas/conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs)):
+  caminho, link e `@include` mortos nos arquivos de regra dos agentes, sem IA.
 - **Uma trava de trabalho pesado** para várias sessões no mesmo computador não derrubarem umas às outras.
 - **O padrão de engenharia** com as 10 regras de observabilidade de produção (request ID, log JSON, health detalhado,
   rollback automático...).
@@ -56,7 +58,7 @@ comandos oficiais deles, copia as nossas skills e testa.
 | Revisar | `code-review`, `code-simplifier`, `superpowers:requesting-code-review`, `untangle-codebase` (diagnóstico) |
 | Segurança | [`checagem-de-seguranca`](skills/checagem-de-seguranca/SKILL.md), `/security-review`, `claude-security` |
 | Economia de cota | [spalla-senior-agente-economia-token](https://github.com/viniciuscamp0s/spalla-senior-agente-economia-token), `rtk` |
-| Orquestrar sessões | [webster-maestro-de-agentes](https://github.com/viniciuscamp0s/webster-maestro-de-agentes), [`trava.sh`](ferramentas/trava.sh), [`checkpoint-de-raciocinio`](skills/checkpoint-de-raciocinio/SKILL.md), `claude-md-management`, `skill-creator`, `find-skills` |
+| Orquestrar sessões | [webster-maestro-de-agentes](https://github.com/viniciuscamp0s/webster-maestro-de-agentes), [`trava.sh`](ferramentas/trava.sh), [`checkpoint-de-raciocinio`](skills/checkpoint-de-raciocinio/SKILL.md), `claude-md-management`, [`conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs), `skill-creator`, `find-skills` |
 | Frontend | `frontend-design`, `impeccable`, `ui-ux-pro-max`, `vercel-react-best-practices`, `web-design-guidelines`, `gsap-*`, `threejs-*` |
 
 ## O que não está aqui
@@ -70,6 +72,7 @@ não são redistribuídas: a instalação baixa cada uma do repositório origina
 npm test                         # testes (node --test): estrutura das skills, links e a trava
 node ferramentas/varredura.mjs   # varredura de privacidade antes de publicar um fork
 node ferramentas/conferir-skills.mjs   # cabeçalho das skills em YAML estrito
+node ferramentas/conferir-ponteiros.mjs   # arquivo de regra apontando para algo que não existe
 ```
 
 ## Licença e créditos

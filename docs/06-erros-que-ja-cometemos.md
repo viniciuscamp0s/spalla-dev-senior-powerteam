@@ -43,6 +43,13 @@ publicar qualquer coisa: é mais barato aprender aqui do que em produção.
 | Regras carregadas em toda sessão consumiam cota a cada abertura | Regra curta com ponteiro; o porquê fica em arquivo lido sob demanda |
 | A sessão mais cara terminou pedindo à pessoa para abrir outra sessão e colar um prompt | Organizar sessões e escolher o modelo é trabalho do orquestrador, nunca da pessoa |
 
+## Arquivos de regra e skills
+
+| Erro | Regra |
+|---|---|
+| Arquivo de regra apontava para arquivo movido ou apagado, e o agente seguia sem a regra, em silêncio | Ponteiro se confere por comando ([`conferir-ponteiros.mjs`](../ferramentas/conferir-ponteiros.mjs)), com aviso no pre-commit |
+| O conferidor de cabeçalho olhava só a pasta principal de skills; 4 skills de pastas de projeto estavam quebradas | Conferidor sem argumento olha tudo que está no git, não uma pasta escolhida |
+
 ## Execução paralela e memória do computador
 
 | Erro | Regra |

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0 (05/12/2026)
+
+- Nova ferramenta [`conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs), com testes: acha **arquivo de regra
+  que aponta para algo que não existe** (caminho entre crases, link e `@include` em `CLAUDE.md`, `AGENTS.md`,
+  `MAESTRO/*.md` e `SKILL.md`), sem IA e sem dependência. Ignora molde, bloco de código, linha condicional ou que
+  manda criar, e estado gerado na execução; vê caminho com espaço em pasta etiquetada (`[APP] Meu Projeto/...`); no
+  pre-commit entra como aviso. Ideia do `ratchet lint` (itsthecsguy/ratchet, MIT), reescrita do zero.
+- [`conferir-390.mjs`](ferramentas/conferir-390.mjs): dois **avisos** novos, que aparecem no relatório e não reprovam
+  a página: altura em `100vh` no celular (a barra do navegador come o fim da tela; use `100dvh` ou `100svh`) e imagem
+  sem medida reservada (a página pula ao carregar; imagem com altura fixa pelo CSS não é acusada). Ideia das regras
+  `SLOP-MOB-002` e `SLOP-VIT-001` do `unprompted` (mocasus/unprompted, MIT), reescritas.
+- [`conferir-skills.mjs`](ferramentas/conferir-skills.mjs): sem argumento, confere **todo `SKILL.md` do git**, inclusive
+  os de pastas de projeto. Erro corrigido: olhava só a pasta principal e deixou 4 skills com o cabeçalho quebrado.
+
 ## 1.4.0 (04/12/2026)
 
 - [`trava.sh`](ferramentas/trava.sh) refeita, com as decisões em [`trava-regras.mjs`](ferramentas/trava-regras.mjs) e

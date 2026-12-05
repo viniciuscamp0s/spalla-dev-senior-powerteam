@@ -153,9 +153,36 @@ function medirNaPagina(larg) {
       if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 4) numeros.push({ seletor: sel(pai), trecho: trecho.slice(0, 40), linhas: new Set(tops.map((t) => Math.round(t / 4))).size });
     }
   }
+  // Avisos, que não reprovam a página (ideia das regras SLOP-MOB-002 e SLOP-VIT-001 do unprompted, github.com/mocasus/unprompted,
+  // MIT, reescritas aqui): altura em 100vh corta o fim da tela no celular (a barra do navegador come a diferença;
+  // o certo é 100dvh/100svh) e imagem sem medida reservada faz a página pular enquanto carrega.
+  const vh = [];
+  const andarRegras = (regras) => {
+    for (const r of regras) {
+      if (r.cssRules && !r.selectorText) { andarRegras(r.cssRules); continue; }
+      if (!r.style || !r.selectorText) continue;
+      if (!/(^|[^\w.])100vh\b/.test(`${r.style.height} ${r.style.minHeight}`)) continue;
+      try { const el = document.querySelector(r.selectorText); if (el && visivel(el)) vh.push({ seletor: r.selectorText.slice(0, 80) }); } catch { /* seletor que o querySelector não aceita */ }
+    }
+  };
+  for (const folha of document.styleSheets) { try { andarRegras(folha.cssRules); } catch { /* folha de outro domínio */ } }
+  // A altura está reservada se uma cópia da imagem, sem o arquivo, já ocupa altura no mesmo lugar (CSS com height fixo).
+  const reservada = (img) => {
+    const c = img.cloneNode(false);
+    c.removeAttribute('src'); c.removeAttribute('srcset'); c.alt = '';
+    img.parentNode.insertBefore(c, img);
+    const h = c.getBoundingClientRect().height;
+    c.remove();
+    return h >= 2;
+  };
+  const vistos = new Set();
+  const semMedida = [...document.images].filter((img) => visivel(img) && !(img.getAttribute('width') && img.getAttribute('height'))
+    && cs(img).aspectRatio === 'auto' && !reservada(img))
+    .map((img) => ({ seletor: sel(img), src: String(img.currentSrc || img.src).split('/').pop().split('?')[0].slice(0, 60) }))
+    .filter((i) => !vistos.has(i.src) && vistos.add(i.src));
   return {
     innerWidth: larg, docScrollWidth: document.documentElement.scrollWidth, bodyScrollWidth: document.body.scrollWidth,
-    cortados, vazando, alvos, numeros,
+    cortados, vazando, alvos, numeros, vh, semMedida,
   };
 }
 
@@ -179,6 +206,12 @@ export function achados(medicao, { largura }) {
     limitar('alvo-pequeno', pequenos, (a) => `alvo de ${a.largura}x${a.altura} px (mínimo 44): ${a.texto}`, (a) => a.seletor);
   }
   limitar('numero-partido', medicao.numeros ?? [], (n) => `número em ${n.linhas} linhas: ${n.trecho}`, (n) => n.seletor);
+  // Aviso: aparece no relatório, mas não reprova a página (não conta no código de saída).
+  const avisar = (tipo, itens, detalhe, onde) => {
+    for (const it of itens.slice(0, LIMITE_POR_TIPO)) lista.push({ tipo, gravidade: 'aviso', detalhe: detalhe(it), onde: onde(it), total: itens.length });
+  };
+  if (largura <= 600) avisar('altura-100vh', medicao.vh ?? [], () => 'altura em 100vh corta o fim da tela no celular; use 100dvh ou 100svh', (v) => v.seletor);
+  avisar('imagem-sem-medida', medicao.semMedida ?? [], (i) => `imagem sem width/height nem aspect-ratio (a página pula ao carregar): ${i.src}`, (i) => i.seletor);
   return lista;
 }
 
@@ -376,7 +409,7 @@ export async function conferir({ url, login = null, email = null, senhaEnv = nul
     }
     const relatorio = { url: semSegredo(url), data: new Date().toISOString(), rodadas };
     fs.writeFileSync(path.join(pasta, 'relatorio.json'), JSON.stringify(relatorio, null, 2));
-    return { relatorio, saida: pasta, totalAchados: rodadas.reduce((n, r) => n + r.achados.length, 0) };
+    return { relatorio, saida: pasta, totalAchados: rodadas.reduce((n, r) => n + r.achados.filter((a) => a.gravidade !== 'aviso').length, 0) };
   } finally {
     try { aberto?.ws.close(); } catch { /* já fechado */ }
     try { aberto?.proc.kill(); } catch { /* já saiu */ }
@@ -392,8 +425,9 @@ async function main() {
   let r;
   try { r = await conferir(args); } catch (e) { console.error(`erro: ${e.message}`); process.exit(2); }
   for (const x of r.relatorio.rodadas) {
-    console.log(`${x.largura} ${x.tema}: ${x.achados.length} achados`);
-    for (const a of x.achados.slice(0, 8)) console.log(`  [${a.tipo}] ${a.onde} — ${a.detalhe}`);
+    const erros = x.achados.filter((a) => a.gravidade !== 'aviso');
+    console.log(`${x.largura} ${x.tema}: ${erros.length} achados${erros.length < x.achados.length ? ` e ${x.achados.length - erros.length} aviso(s)` : ''}`);
+    for (const a of x.achados.slice(0, 8)) console.log(`  [${a.tipo}${a.gravidade === 'aviso' ? ', aviso' : ''}] ${a.onde} — ${a.detalhe}`);
   }
   console.log(`Prints e relatório: ${r.saida}`);
   process.exit(r.totalAchados ? 1 : 0);

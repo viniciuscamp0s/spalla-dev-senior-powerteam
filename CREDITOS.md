@@ -39,6 +39,8 @@ Se você é autor de uma delas e quer outra forma de crédito, abra uma issue.
 | Duas regras de resposta enxuta (sem texto entre chamadas de rotina; retorno curto do subagente de busca), com as nossas palavras; o plugin não é instalado | `caveman` | Julius Brussee | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Apache-2.0 |
 | Reprodução 3 de 3 contra controle e usuários simulados impacientes (só a ideia) | `breken` | breken | [breken.ai](https://breken.ai) | serviço fechado: nada copiado |
 | Conferência de página animada por rolagem: ideia do `scrollshot.mjs`, reescrita do zero no nosso [`conferir-390.mjs`](ferramentas/conferir-390.mjs) | `ai-studio-skill` | scrolltide | [scrolltide/ai-studio-skill](https://github.com/scrolltide/ai-studio-skill) | MIT (a parte da skill; a pasta `library/` tem outra licença) |
+| Conferência dos arquivos de regra (caminho, link e `@include` que não existe): ideia do `ratchet lint` W103 e W105, reescrita do zero no nosso [`conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs). O binário não é instalado nem copiado. Licença conferida em 05/12/2026 | `ratchet` | itsthecsguy | [itsthecsguy/ratchet](https://github.com/itsthecsguy/ratchet) | MIT |
+| Conferência de tela: as ideias das regras `SLOP-MOB-002` (altura em `100vh`) e `SLOP-VIT-001` (imagem sem medida) viraram dois avisos do nosso [`conferir-390.mjs`](ferramentas/conferir-390.mjs), com código nosso. Licença conferida em 05/12/2026 | `unprompted` | mocasus | [mocasus/unprompted](https://github.com/mocasus/unprompted) | MIT |
 | Achar e instalar skills | `find-skills` e a CLI `npx skills` | Vercel | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT |
 
 **Passagem de sessão (handoff).** Usamos uma skill de compactação de contexto (`compactador-de-contexto`) cuja origem
@@ -73,6 +75,7 @@ entram sem alteração.
 | [`skills/checkpoint-de-raciocinio`](skills/checkpoint-de-raciocinio/SKILL.md) | transforma um "sempre/nunca" em regra permanente no lugar certo |
 | [`ferramentas/trava.sh`](ferramentas/trava.sh) | um trabalho pesado por vez no PC, entre todas as sessões |
 | [`ferramentas/conferir-390.mjs`](ferramentas/conferir-390.mjs) | conferência de tela sem IA e sem dependência: 390 e 1440 px, claro e escuro, e a rolagem inteira |
+| [`ferramentas/conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs) | acha arquivo de regra que aponta para algo que não existe (ideia do `ratchet lint`, código nosso) |
 | [`docs/`](docs/) | o fluxo de ponta a ponta, o guia das habilidades, o padrão de engenharia, os erros que já cometemos |
 | [spalla-senior-agente-economia-token](https://github.com/viniciuscamp0s/spalla-senior-agente-economia-token) | diagnóstico e correção de desperdício de cota (repositório próprio, MIT) |
 | [webster-maestro-de-agentes](https://github.com/viniciuscamp0s/webster-maestro-de-agentes) | o Maestro: um agente só que divide, escolhe modelo, abre e acompanha as sessões (repositório próprio) |

@@ -3,11 +3,12 @@
 // Por quê: valor sem aspas com "palavra: palavra" ou " #" quebra o YAML estrito, e agente de parser estrito
 // (Codex, Cursor, Gemini, upload de skill no claude.ai) pula a skill em silêncio, sem erro nenhum.
 // Ideia do tests/check.mjs do inkworks-skill (github.com/Moh4696/inkworks-skill, MIT). Sem IA e sem dependência.
-// Uso: node ferramentas/conferir-skills.mjs [arquivo SKILL.md ...]   (sem argumento: todas de skills/)
+// Uso: node ferramentas/conferir-skills.mjs [arquivo SKILL.md ...]   (sem argumento: todo SKILL.md do git deste repositório)
 // Sai 1 se algum falhar. Ligue no seu pre-commit com só os SKILL.md que entram no commit.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const LIMITE = 1024;
 
@@ -62,9 +63,18 @@ function todas(raiz) {
   return out;
 }
 
+function todasDoGit(raiz) {
+  try {
+    const s = execFileSync('git', ['-c', 'core.quotepath=false', 'ls-files', '-z', '--', ':(glob)**/SKILL.md'], { cwd: raiz, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    return s.split('\0').filter(Boolean).filter((f) => !/(^|\/)(node_modules|_wt-[^/]+)\//.test(f)).map((f) => path.join(raiz, f));
+  } catch { return todas(path.join(raiz, 'skills')); }
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const arquivos = process.argv.slice(2).length ? process.argv.slice(2) : todas(path.join(raiz, 'skills'));
+  // Sem argumento: todo SKILL.md do git, inclusive os de pastas de projeto (".claude/skills" e ".agents/skills"
+  // aninhadas). Olhar só a pasta principal deixou 4 skills de projeto com o cabeçalho quebrado sem ninguém ver.
+  const arquivos = process.argv.slice(2).length ? process.argv.slice(2) : todasDoGit(raiz);
   let ruins = 0;
   for (const a of arquivos) {
     if (!fs.existsSync(a)) continue; // apagado no commit

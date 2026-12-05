@@ -93,7 +93,8 @@ falta executar a volta) → 1, 2 e 3 juntas no logger central (um arquivo muda, 
   menor que 44 px (só no celular) e número partido (moeda separada do valor). Sai com código 1 se achar algo: corrija
   e rode de novo até zerar. Página animada por rolagem (landing com Lenis, GSAP ou cenas presas) leva `--rolagem`:
   11 paradas de 0 a 100% com print de cada uma, acusando cena travada, rolagem horizontal que só aparece no meio e
-  fonte que falhou. Custo zero, cerca de 15 s por tela. Substitui a conferência de largura feita no olho.
+  fonte que falhou. Dois avisos aparecem no relatório sem reprovar: altura em `100vh` no celular (use `100dvh` ou
+  `100svh`) e imagem sem `width`/`height` nem proporção reservada (a página pula ao carregar). Custo zero, cerca de 15 s por tela. Substitui a conferência de largura feita no olho.
 - Mudança de comportamento visível percorrida **como quem usa, e não como quem construiu**: a pessoa com pressa que
   clica duas vezes, a que abre em duas abas, a que volta pelo botão do navegador, a que perde a conexão no meio
   (usuários simulados com intenção e pouca paciência, princípio do breken).

@@ -23,6 +23,14 @@ test('achados: rolagem horizontal, alvo, número e texto cortado', () => {
   assert.deepEqual(tipos(achados({ ...limpa, vazando: [{ seletor: 'p', texto: 't', direita: 600 }] }, { largura: 390 })), ['texto-cortado']);
 });
 
+test('avisos (não reprovam): 100vh só no celular e imagem sem medida em toda largura', () => {
+  const m = { ...limpa, vh: [{ seletor: '.hero' }], semMedida: [{ seletor: 'img', src: 'foto.jpg' }] };
+  const l390 = achados(m, { largura: 390 });
+  assert.deepEqual(tipos(l390), ['altura-100vh', 'imagem-sem-medida']);
+  assert.ok(l390.every((a) => a.gravidade === 'aviso'));
+  assert.deepEqual(tipos(achados(m, { largura: 1440 })), ['imagem-sem-medida']);
+});
+
 test('achados: no máximo 15 por tipo, com o total', () => {
   const alvos = Array.from({ length: 20 }, (_, i) => ({ seletor: `a${i}`, texto: '', largura: 10, altura: 10 }));
   const r = achados({ ...limpa, alvos }, { largura: 390 });
@@ -63,8 +71,9 @@ test('lerArgumentos: --rolagem com e sem número', () => {
 
 const NAVEGADOR = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((c) => fs.existsSync(c));
 
+const IMG = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="red"/></svg>')}`;
 const CABECA = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;font:16px sans-serif}</style></head><body>';
-const RUIM = `${CABECA}<div style="width:600px;background:#eee">Largura fixa de seiscentos pixels</div><a href="#" style="display:block;width:20px;height:20px;background:#00f"></a><span style="display:inline-block;width:40px">R$ 1.234,56</span></body></html>`;
+const RUIM = `${CABECA}<div style="width:600px;background:#eee">Largura fixa de seiscentos pixels</div><a href="#" style="display:block;width:20px;height:20px;background:#00f"></a><span style="display:inline-block;width:40px">R$ 1.234,56</span><style>.hero{height:100vh;background:#ddd}.fixa{height:30px}</style><div class="hero">Hero</div><img class="solta" src="${IMG}"><img class="fixa" src="${IMG}"></body></html>`;
 const ALTA = (corpo) => `${CABECA}${corpo}${Array.from({ length: 8 }, (_, i) => `<section style="height:600px;background:hsl(${i * 40},60%,60%)"><h2>Seção ${i + 1}</h2></section>`).join('')}</body></html>`;
 const BOA = `${CABECA}<h1>Tela limpa</h1><button style="width:120px;height:48px">Entrar</button></body></html>`;
 
@@ -86,6 +95,10 @@ test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
       const t390 = tipos(por(390, tema).achados);
       for (const tipo of ['rolagem-horizontal', 'texto-cortado', 'alvo-pequeno', 'numero-partido']) assert.ok(t390.includes(tipo), `${tipo} a 390 ${tema}: ${t390}`);
       assert.ok(!tipos(por(1440, tema).achados).includes('alvo-pequeno'));
+      // Avisos: o hero em 100vh só no celular; das duas imagens, só a que o CSS não reserva altura.
+      const avisos = (l) => por(l, tema).achados.filter((a) => a.gravidade === 'aviso');
+      assert.deepEqual(avisos(390).map((a) => `${a.tipo} ${a.onde.split(':')[0]}`), ['altura-100vh .hero', 'imagem-sem-medida img.solta']);
+      assert.deepEqual(avisos(1440).map((a) => a.tipo), ['imagem-sem-medida']);
     }
     for (const f of ['390-claro', '390-escuro', '1440-claro', '1440-escuro']) assert.ok(fs.existsSync(path.join(saida, `${f}.png`)), f);
     assert.ok(!/senha/i.test(fs.readFileSync(path.join(saida, 'relatorio.json'), 'utf8')));
