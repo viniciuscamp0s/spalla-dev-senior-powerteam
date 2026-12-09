@@ -117,11 +117,11 @@ Vale para repositório, skill, plugin, MCP ou pacote novo, antes de qualquer dec
    `--tmpfs`). Princípio do requisito de execução da
    [security-audit-skill](https://github.com/cloudflare/security-audit-skill) da Cloudflare (MIT).
 2. **Pré-varredura sem IA, antes da leitura à mão e no ambiente vazio do item 1:**
-   `npx -y safe-anything@1.2.0 <cópia> --offline --severity high --fail-on never`
+   `npx -y safe-anything@1.2.1 <cópia> --offline --severity high --fail-on never`
    ([safe-anything](https://github.com/erkamyaman/safe-anything), MIT, Rust; conferimos o binário do pacote npm contra
    o `SHA256SUMS` da release; sem telemetria; `--offline` não usa rede). Em cerca de 3 s aponta `curl | sh` em hook e
    skill, Unicode invisível e texto de injeção em instrução de agente, MCP sem versão fixa ou com token em texto puro,
-   `bypassPermissions` e segredo escrito.
+   `bypassPermissions` e segredo escrito. A 1.2.1 também lê `.env` e JSON de credencial esquecidos na pasta.
 3. **Achado é pista para a leitura, nunca veredito.** Rodada nas nossas próprias skills e ferramentas, deu 60 achados;
    os 13 graves, conferidos um a um, eram todos falsos (fixture de teste, leitura de arquivo de ambiente, texto de
    exemplo, identificador já validado). Por isso ela não entra como portão das nossas implementações nem no
