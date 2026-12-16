@@ -54,11 +54,11 @@ comandos oficiais deles, copia as nossas skills e testa.
 | Planejar | `superpowers:brainstorming`, `grill-me`, `superpowers:writing-plans`, `feature-dev` |
 | Executar | [`route`](skills/route/SKILL.md), [`execucao-enxuta`](skills/execucao-enxuta/SKILL.md), `superpowers:subagent-driven-development`, `dispatching-parallel-agents`, `executing-plans`, `using-git-worktrees` |
 | Testar | `superpowers:test-driven-development`, `verification-before-completion`, [`conferir-390.mjs`](ferramentas/conferir-390.mjs) |
-| Depurar | `superpowers:systematic-debugging` |
+| Depurar | `superpowers:systematic-debugging`, [`diagnostico-de-bug`](skills/diagnostico-de-bug/SKILL.md) |
 | Revisar | `code-review`, `code-simplifier`, `superpowers:requesting-code-review`, `untangle-codebase` (diagnóstico) |
 | Segurança | [`checagem-de-seguranca`](skills/checagem-de-seguranca/SKILL.md), `/security-review`, `claude-security` |
 | Economia de cota | [spalla-senior-agente-economia-token](https://github.com/viniciuscamp0s/spalla-senior-agente-economia-token), `rtk` |
-| Orquestrar sessões | [webster-maestro-de-agentes](https://github.com/viniciuscamp0s/webster-maestro-de-agentes), [`trava.sh`](ferramentas/trava.sh), [`checkpoint-de-raciocinio`](skills/checkpoint-de-raciocinio/SKILL.md), `claude-md-management`, [`conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs), `skill-creator`, `find-skills` |
+| Orquestrar sessões | [webster-maestro-de-agentes](https://github.com/viniciuscamp0s/webster-maestro-de-agentes), [`trava.sh`](ferramentas/trava.sh), [`checkpoint-de-raciocinio`](skills/checkpoint-de-raciocinio/SKILL.md), [`analise-de-inovacao`](skills/analise-de-inovacao/SKILL.md), `claude-md-management`, [`conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs), `skill-creator`, `find-skills` |
 | Frontend | `frontend-design`, `impeccable`, `ui-ux-pro-max`, `vercel-react-best-practices`, `web-design-guidelines`, `gsap-*`, `threejs-*` |
 
 ## O que não está aqui

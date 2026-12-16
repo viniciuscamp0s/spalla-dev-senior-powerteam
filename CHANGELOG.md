@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 (12/12/2026)
+
+- Nova skill [`diagnostico-de-bug`](skills/diagnostico-de-bug/SKILL.md), para carregar junto da
+  `superpowers:systematic-debugging` em bug difícil, intermitente ou lentidão: **o comando que fica vermelho antes de
+  qualquer hipótese** (pega este bug, determinístico, rápido, roda sozinho, já rodado uma vez), repro mínimo cortando
+  um elemento por vez, **3 a 5 hipóteses ranqueadas com previsão**, log temporário com prefixo único (limpeza vira
+  `grep`), teste de regressão só no ponto certo (sem ele, isso é o achado) e a hipótese confirmada na mensagem do
+  commit. Princípio da `diagnosing-bugs` de Matt Pocock (MIT), reescrito; crédito em `CREDITOS.md`.
+- Nova skill [`analise-de-inovacao`](skills/analise-de-inovacao/SKILL.md): o método de 10 passos para avaliar
+  repositório ou ferramenta nova (a pergunta certa, mapa capacidade por capacidade, segurança e licença, veredito com
+  motivo escrito) e as regras do **detector diário sem IA** (lançamento novo, commits no núcleo no máximo 1 vez a cada
+  7 dias, salto de estrelas, reanálise vencida, teto por lote, texto de terceiro como dado).
+- Não entrou: o script do detector (`radar-inovacao.mjs`), porque ele depende da fila e do agendador internos da nossa
+  máquina; as regras que ele aplica estão inteiras na skill, para quem quiser escrever o seu.
+
 ## 1.5.0 (05/12/2026)
 
 - Nova ferramenta [`conferir-ponteiros.mjs`](ferramentas/conferir-ponteiros.mjs), com testes: acha **arquivo de regra

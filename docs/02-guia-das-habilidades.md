@@ -40,6 +40,7 @@ conferência, o mais forte só para julgamento.
 | Habilidade | Quando |
 |---|---|
 | `superpowers:systematic-debugging` | Qualquer bug, teste falhando ou comportamento estranho, **antes** de propor correção |
+| [`diagnostico-de-bug`](../skills/diagnostico-de-bug/SKILL.md) (nossa) | Junto da anterior, em bug difícil, intermitente ou lentidão: comando vermelho antes da hipótese, repro mínimo, hipóteses ranqueadas, log marcado |
 
 ## Revisar
 
@@ -73,6 +74,7 @@ conferência, o mais forte só para julgamento.
 |---|---|
 | [webster-maestro-de-agentes](https://github.com/viniciuscamp0s/webster-maestro-de-agentes) (nosso) | Você quer falar com um agente só que divide, escolhe modelo, abre e acompanha as sessões |
 | [`trava.sh`](../ferramentas/trava.sh) (nossa) | Várias sessões no mesmo computador rodando build e testes |
+| [`analise-de-inovacao`](../skills/analise-de-inovacao/SKILL.md) (nossa) | Link de repositório, skill ou ferramenta nova para avaliar, e a rotina diária que acha novidade sem gastar IA |
 | [`checkpoint-de-raciocinio`](../skills/checkpoint-de-raciocinio/SKILL.md) (nossa) | Um "sempre" ou "nunca" que tem de virar regra permanente |
 | `claude-md-management` | Manter o CLAUDE.md curto e atual |
 | `skill-creator`, `superpowers:writing-skills`, `find-skills` | Criar, medir e achar skills |
