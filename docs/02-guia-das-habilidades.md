@@ -16,7 +16,7 @@ certo. Autor e licença de cada uma: [`CREDITOS.md`](../CREDITOS.md).
 
 | Habilidade | Quando | Não use para |
 |---|---|---|
-| [`route`](../skills/route/SKILL.md) (nossa) | Tarefa delimitada; o Claude planeja e revisa, o Codex escreve | Arquitetura, pedido vago |
+| [`route`](../skills/route/SKILL.md) (nossa) | Tarefa delimitada; o Claude planeja e revisa, o Codex ou o Gemini escreve | Arquitetura, pedido vago |
 | [`execucao-enxuta`](../skills/execucao-enxuta/SKILL.md) (nossa) | Escrever o código de um plano aprovado: escada de reuso, comentário `atalho:`, autoverificação | Planejar ou revisar (ali ela cortaria escopo) |
 | `superpowers:subagent-driven-development` | Plano com tarefas independentes, um subagente por tarefa | Tarefas que mexem no mesmo arquivo |
 | `superpowers:dispatching-parallel-agents` | 2 ou mais investigações sem estado compartilhado | Trabalho sequencial |
@@ -88,5 +88,6 @@ conferência, o mais forte só para julgamento.
 | `ui-ux-pro-max` | Escolher estilo, paleta, par de fontes e regras de UX por tipo de produto |
 | `vercel-react-best-practices` | Escrever ou revisar React/Next.js com desempenho |
 | `web-design-guidelines` | Auditar a interface pelas Web Interface Guidelines |
+| `icon-design` | Desenhar ou revisar ícone de interface: casar o traço do conjunto que já existe e rodar o verificador (`icon_tool.py audit`, Python puro) que acha cor fixa, `id` repetível e traço fora do padrão |
 | `gsap-*` | Animação de interface e scroll |
 | `threejs-*` | Cena 3D na web |

@@ -11,7 +11,7 @@ divergências da seção 3 e com as 10 regras de observabilidade da seção 4, q
 | Sistema novo | `docs/prompts/11-next-project-bootstrap.md` | Com as regras de observabilidade desde o primeiro commit |
 | Melhorar sistema existente | `docs/prompts/12-existing-project-setup.md` | Um sistema por sessão, plano aprovado antes de executar |
 | Arquivo grande demais | `docs/prompts/09-file-size-refactor.md` | Só no arquivo que a tarefa já está mexendo |
-| Código emaranhado | skill `untangle-codebase` ([caldoai/skills](https://github.com/caldoai/skills)), só os passos de listar e redesenhar | O resultado vira plano aprovado, uma área por vez; nunca "consertar tudo até o fim" num sistema com usuário (acordo 5) |
+| Código emaranhado | skill `untangle-codebase` ([caldoai/skills](https://github.com/caldoai/skills)), só os passos de listar e redesenhar | O resultado vira plano aprovado, uma área por vez; nunca "consertar tudo até o fim" num sistema com usuário (acordo 5). Toda reescrita que sai do plano congela antes (roda a suíte no original e grava quantas checagens passam), não deixa a contagem encolher (menos testes rodando = não conferido, nunca verde) e mede o ganho (tamanho do código sem testes, antes e depois; reescrita que não reduz não entra). *(Princípio do [nanolize](https://github.com/NVlabs/nanolize), Apache-2.0.)* A lista de código sem uso e de duplicados sai antes, sem IA, do [shrink-anything](https://github.com/EL4CTEO/shrink-anything) (MIT) em modo só leitura, numa cópia da pasta; biblioteca carregada por `<script>`, cópia gerada e alias exportado o modelo confere antes de pôr no plano |
 | Implementar um plano aprovado | skill [`execucao-enxuta`](../skills/execucao-enxuta/SKILL.md) | Só na execução, nunca no planejamento nem na revisão |
 | Revisão de código | `docs/prompts/03-multi-agent-code-review.md` ou o plugin `code-review` | Ciclos proporcionais ao risco |
 | Pedido vago | `docs/prompts/04-brainstorm-to-plan.md` ou `superpowers:brainstorming` | Antes de qualquer código |
@@ -34,7 +34,9 @@ divergências da seção 3 e com as 10 regras de observabilidade da seção 4, q
 6. **Segredo nunca em log**, nem em mensagem montada à mão (a redação de campos do logger não limpa texto livre).
 7. **Delegação com contrato:** cada subagente recebe objetivo, arquivos permitidos, aceite e checks; um escritor por
    arquivo; revisor só lê; o coordenador confere o diff antes de aceitar.
-8. **Retomada confere o real** (git, arquivos, processos), nunca confia só no resumo da sessão anterior.
+8. **Retomada confere o real** (git, arquivos, processos), nunca confia só no resumo da sessão anterior. Antes de
+   escrever código novo, roda de novo a última verificação que tinha passado: se ela falha, o problema é da passagem ou
+   do ambiente, não da mudança que vem. *(Livro [prompt-and-agent-engineering](https://github.com/O2eg/prompt-and-agent-engineering), Apache-2.0.)*
 9. **Documento responsável muda junto** com comportamento, comando, schema ou fronteira, no mesmo commit.
 10. **Todo domínio nasce com ícone de app:** apple-touch-icon de 180 px, manifest com nome e ícones (192 e 512),
     favicon e theme-color, para o atalho "Adicionar à Tela de Início" sair com a marca. O ícone é a logo oficial,
@@ -46,6 +48,21 @@ divergências da seção 3 e com as 10 regras de observabilidade da seção 4, q
 13. **Toda tela nova nasce aberta a todo usuário da conta; a exceção é o dinheiro.** Restringir uma tela pede motivo
     escrito. Quando o dado sensível aparece dentro de uma tela de trabalho, restringe-se o bloco, não a tela inteira,
     e as ações e as regras do banco daquela tela abrem junto.
+14. **Migration com teto de espera de trava.** Todo `ALTER TABLE` (inclusive `ADD COLUMN`, que pega um instante de trava
+    exclusiva) em tabela com tráfego começa com `SET LOCAL lock_timeout = '3s'` na própria transação: sem o teto, ele fica
+    na fila atrás de uma transação longa e trava toda consulta que chega depois, e o sistema parece fora do ar. Se estourar,
+    a migration falha limpa e se roda de novo. Índice em tabela grande sai com `CREATE INDEX CONCURRENTLY`, fora de
+    transação, só onde o executor de migration permite (alguns rodam cada arquivo numa transação); falhou, apaga o índice
+    `INVALID` antes de repetir. *(Ideia do `engineering-database-optimizer` do
+    [agency-agents](https://github.com/msitarzewski/agency-agents), MIT, reescrita.)*
+15. **Teste de regra crítica se prova com defeito de propósito.** Dinheiro, permissão, envio a cliente e trava só contam
+    como testados quando o teste falha com a regra quebrada: [`ferramentas/defeito-de-proposito.mjs`](../ferramentas/defeito-de-proposito.mjs)
+    planta defeitos nas linhas mudadas e lista os que nenhum teste acusou (sem IA; passo 3 da [`route`](../skills/route/SKILL.md)).
+    Prova real: uma suíte verde das regras de um agendador deixou passar 8 de 30 defeitos. *(Livro prompt-and-agent-engineering.)*
+16. **Mudança de prompt de atendente se mede nos mesmos casos, antes e depois, contando à parte o que consertou e o que
+    quebrou.** A média esconde a quebra: 15 consertados e 5 quebrados parece só "melhorou 10". Um erro crítico novo
+    (preço inventado, promessa de vaga, dado de outra pessoa) barra a mudança mesmo com ganho no total, e todo caso real
+    corrigido entra na lista de casos. O ensaio segue o teto de gasto do sistema. *(Mesmo livro.)*
 
 ## 3. Onde divergimos do toolkit (e por quê)
 

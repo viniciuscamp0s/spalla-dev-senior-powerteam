@@ -46,6 +46,11 @@ melhor das duas), o que é diferente entra como complemento, na ordem certa do f
   `reanalisarQuando` ou, em item que ficou de fora, **dobrar e passar de +500**; **data de reanálise vencida**;
   veredito `pendente-analise`. Item só com página (sem repositório): texto da página mudou, também no máximo 1 vez a
   cada 7 dias.
+- **Compare o hash, nunca a frase.** O campo "commit analisado" costuma ganhar texto junto do hash ("9cea2e2
+  (data) análise automática"): o detector extrai só o hash do começo. Comparar a frase inteira dá 404 na API e reabre
+  o item sem nada ter mudado. E a base de comparação avança para o commit que a última análise leu quando ela é mais
+  nova que a última que o detector viu e não anterior ao último enfileiramento: senão ele reabre o item por mudança
+  já lida, ou volta a base para trás de um estado que já enfileirou.
 - **Fontes de novidade:** páginas de lista de skills e agentes e buscas no GitHub (repositório de skill ou agente criado
   há pouco e já com estrelas). A primeira rodada de cada fonte é só linha de base, sem fila; depois entra só o que
   apareceu e o registro ainda não tem.

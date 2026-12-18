@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.0 (18/12/2026)
+
+- [`route`](skills/route/SKILL.md) 2.1: **o Gemini CLI vira segundo executor** (`/route gemini "<tarefa>"`, ou sozinho
+  quando o Codex está sem cota ou duas frentes de código rodam juntas), sempre em `--approval-mode auto_edit` (nunca
+  `--yolo`: sem comando de terminal) e só com chave de API ou licença empresarial. Novo 2.1-A: "workspace routing
+  discovery timed out" é rede, não cota. O plano passa a trazer, por regra crítica, o defeito que o teste tem de pegar.
+- Nova ferramenta [`defeito-de-proposito.mjs`](ferramentas/defeito-de-proposito.mjs) e passo 3 da `route`: **teste verde
+  não prova nada sozinho**, então ela planta defeitos nas linhas mudadas (`>` por `>=`, `&&` por `||`, `return true` por
+  `false`), roda a suíte a cada um e lista os que ninguém acusou. Sem IA; a suíte precisa começar verde e o arquivo
+  volta byte a byte (`--copiar` para pasta que algo sincroniza sozinha). Uma suíte verde de regras de agendador deixou
+  passar 8 de 30 defeitos.
+- [`conferir-390`](ferramentas/conferir-390.mjs): três avisos novos que não reprovam, **campo com fonte abaixo de
+  16 px no celular** (o iPhone dá zoom ao tocar), **recurso que não carregou** e **erro de JavaScript na carga**.
+- [Padrão de engenharia](docs/05-padrao-de-engenharia.md): acordo 14 (**migration com `lock_timeout`** de 3 s e índice
+  com `CONCURRENTLY`), 15 (teste de regra crítica provado com defeito de propósito), 16 (mudança de prompt de
+  atendente medida nos mesmos casos, contando à parte o que consertou e o que quebrou); acordo 8 (retomada roda de novo
+  a última verificação antes de código novo); linha do código emaranhado com as 3 regras de reescrita medida e o scan
+  sem IA de código sem uso.
+- [`analise-de-inovacao`](skills/analise-de-inovacao/SKILL.md): o detector compara o hash do commit, nunca a frase
+  inteira (dava 404 e reabria item sem mudança).
+- Guia: `icon-design` (de terceiro, não copiada). Créditos novos em [`CREDITOS.md`](CREDITOS.md).
+
 ## 1.6.0 (12/12/2026)
 
 - Nova skill [`diagnostico-de-bug`](skills/diagnostico-de-bug/SKILL.md), para carregar junto da

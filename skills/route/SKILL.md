@@ -1,9 +1,10 @@
 ---
 name: route
-version: 2.0.0
+version: 2.1.0
 description: |
-  Loop de dois modelos para tarefas de implementação: o Claude planeja e revisa, o Codex CLI executa o código.
-  Só ativa com o comando explícito /route "<tarefa>", nunca em conversa normal. Ideal para trabalho de
+  Loop de dois modelos para tarefas de implementação: o Claude planeja e revisa, o Codex CLI ou o Gemini CLI executa o código.
+  /route "<tarefa>" usa o Codex; /route gemini "<tarefa>" usa o Gemini; Codex sem cota passa para o Gemini sozinho.
+  Só ativa com o comando explícito, nunca em conversa normal. Ideal para trabalho de
   implementação delimitado ("adiciona validação X", "cria endpoint Y", "escreve testes para Z"). Não é para
   discussão de arquitetura nem para tarefa vaga sem escopo claro.
 license: MIT
@@ -22,6 +23,17 @@ allowed-tools:
 Você é o diretor técnico. O Codex é o executor. A regra de ouro: **você nunca escreve o código de produção
 diretamente**. Você escreve o plano, delega a implementação ao Codex e revisa o resultado como adversário até
 aprovar.
+
+## Executor da rodada
+
+| Comando | Quem escreve o código |
+|---|---|
+| `/route "<tarefa>"` | O Codex (padrão) |
+| `/route gemini "<tarefa>"` | O Gemini CLI (passo 2.3) |
+| Codex no limite de uso (2.1) | O Gemini, se instalado e logado; sem ele, o resto do 2.1 |
+
+O resto do loop é o mesmo; onde este arquivo diz "o Codex", leia "o executor da rodada". Duas frentes de código ao
+mesmo tempo também se dividem assim, uma em cada assinatura.
 
 Por que dois modelos: quem escreve o código não é quem o aprova. O revisor não tem apego ao que leu, e a
 assinatura que mais gasta (a do executor) não é a mesma que guarda o julgamento.
@@ -74,6 +86,8 @@ genérico. Grave em `PLAN.md` na raiz da pasta de trabalho:
 - Arquivos que serão tocados (caminhos exatos, já conferidos)
 - O que implementar, passo a passo, sem ambiguidade
 - Critério de pronto (o que tem de ser verdade no fim)
+- Para cada regra crítica (dinheiro, permissão, envio a cliente, trava), **o defeito que o teste dela tem de pegar**,
+  em uma linha, e o valor esperado escrito a partir da regra, nunca calculado pela própria função testada
 - Fora de escopo (o que o executor NÃO toca)
 
 Tarefa vaga demais para escopar sem chutar: pare e pergunte antes de escrever o plano.
@@ -110,7 +124,9 @@ Deixe terminar e guarde a saída: ela traz o id da sessão, útil para retomar n
 Só a mensagem literal de limite de uso (`You've hit your usage limit`, com o horário de volta) conta. Qualquer outro
 erro (binário não achado, sandbox, rede, pasta não confiável) é problema de ambiente: volte ao passo 0.
 
-Confirmado o limite, troque de executor **só nesta rodada**:
+Confirmado o limite, **primeiro o Gemini (passo 2.3)**, se `gemini` estiver instalado e logado: o mecanismo de dois
+modelos segue inteiro e a cota do Claude não paga o código; registre "implementado pelo Gemini, Codex sem cota até
+HH:MM". Só sem o Gemini (ou com ele também no limite) troque de executor **só nesta rodada**:
 
 - Você escreve o código seguindo o plano com o MESMO rigor que cobraria do Codex: passo a passo, sem inventar, sem
   aumentar o escopo.
@@ -118,11 +134,39 @@ Confirmado o limite, troque de executor **só nesta rodada**:
 - No resumo e na mensagem de commit, registre que esta rodada foi escrita pelo Claude por causa do limite.
 - Na próxima tarefa volta a ser o Codex quem escreve.
 
+### 2.1-A Se o Codex ficar em "workspace routing discovery timed out"
+
+É rede, não cota nem modelo: todo modelo falha igual, depois de alguns minutos de tentativas. Costuma ser um dos
+endereços do serviço que não responde na rede local e o Codex insistir nele. Confira com
+`curl -m 8 --resolve <host>:443:<ip do nslookup> -o /dev/null -w "%{http_code}" https://<host>/` (000 = sem resposta)
+e rode a etapa por outra máquina ou rede, ou espere a rota voltar.
+
 ### 2.2 O modelo está lotado
 
 `Selected model is at capacity` **não é limite de uso** e não autoriza o 2.1. Tente uma vez de novo; se repetir, rode
 a mesma chamada com `-m <outro modelo do Codex>`. Registre no resumo qual modelo saiu. Confira sempre a mensagem de
 hoje, nunca a de ontem: anotação antiga dizendo "sem cota" já mascarou um erro de outra natureza.
+
+### 2.3 Delegar ao Gemini
+
+```bash
+cd "<raiz do repo>" && "$GEMINI" --approval-mode auto_edit \
+  -p "Implemente o $PLAN_FILE exatamente como está escrito. Não toque em nada fora do escopo descrito nele. Escreva o código seguindo as regras de .claude/skills/execucao-enxuta/SKILL.md, se existir (código mínimo, sem cortar nada do plano). Não rode comandos de terminal." \
+  < /dev/null
+```
+
+- **`--approval-mode auto_edit`, nunca `--yolo`:** libera ler e escrever arquivo e recusa comando de terminal. O
+  `--yolo` deixaria o Gemini rodar qualquer comando no seu computador sem sandbox (o Codex tem o `workspace-write`; o
+  Gemini não tem equivalente ligado por padrão). Teste e build rodam com você, no passo 3.
+- Localizar: `GEMINI="$(command -v gemini 2>/dev/null)"`; vazio, `npm install -g @google/gemini-cli`. Conta Google
+  pessoal não atende mais o Gemini CLI (desde 18/06/2026): só chave de API do AI Studio (`GEMINI_API_KEY`) ou licença
+  empresarial do Gemini Code Assist. Chave paga é API paga: só com o sim do dono do projeto. Sem um dos dois, o
+  executor Gemini conta como não instalado; não tente o login com Google.
+- Correção do passo 4, na mesma conversa do Gemini:
+  `cd "<raiz do repo>" && "$GEMINI" --approval-mode auto_edit -r latest -p "<correção>" < /dev/null`
+- Limite de uso: a saída fala em `quota`, `RESOURCE_EXHAUSTED` ou `429`. Aí vale o resto do 2.1 (o Claude escreve a
+  rodada). Outro erro (não logado, pasta não confiável, Node antigo) é ambiente: volte ao passo 0.
+- No relatório e no commit, registre que a rodada saiu pelo Gemini.
 
 ## 3. Revisar como adversário
 
@@ -137,6 +181,13 @@ Procure:
 - Segurança: a fase da skill `checagem-de-seguranca` sobre o diff. Bloqueador de segurança reprova a rodada
 - Complexidade desnecessária, código morto, abstração prematura
 - Falta de teste onde o plano pedia teste
+- **Teste que passa com o código quebrado.** Quem escreveu o código escreveu o teste, então teste verde não prova nada
+  sozinho. Plante defeitos nas linhas mudadas e veja quais ninguém acusa (sem IA, sem token):
+  `node ferramentas/defeito-de-proposito.mjs --arquivo <f> --base HEAD --teste "<comando do teste>"`
+  (com `--copiar <pasta>` quando algo sincroniza a pasta sozinho). Sobrevivente que muda comportamento vira correção da
+  rodada; o de fronteira sem efeito se descarta com o motivo. Outros sinais: só confere o código 200, exceção engolida,
+  comparação exata trocada por "contém", teste apagado ou pulado que antes rodava. *(Livro
+  prompt-and-agent-engineering, O2eg, Apache-2.0.)*
 
 Não corrija você mesmo. Aqui o seu papel é só achar o problema.
 

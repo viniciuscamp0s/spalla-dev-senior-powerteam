@@ -31,6 +31,22 @@ test('avisos (não reprovam): 100vh só no celular e imagem sem medida em toda l
   assert.deepEqual(tipos(achados(m, { largura: 1440 })), ['imagem-sem-medida']);
 });
 
+test('avisos (não reprovam): fonte pequena só no celular, recurso e JavaScript em toda largura', () => {
+  const m = {
+    ...limpa,
+    vh: [{ seletor: '.hero' }],
+    semMedida: [{ seletor: 'img', src: 'foto.jpg' }],
+    camposPequenos: [{ seletor: 'input', tamanho: 12 }],
+    recursosFalhos: [{ url: 'https://exemplo.com/sumiu.png', motivo: 'status 404', tipo: 'image' }],
+    errosJs: ['Error: falha-proposital'],
+  };
+  const l390 = achados(m, { largura: 390 });
+  assert.deepEqual(tipos(l390), ['altura-100vh', 'imagem-sem-medida', 'campo-fonte-pequena', 'recurso-falhou', 'erro-javascript']);
+  assert.ok(l390.every((a) => a.gravidade === 'aviso'));
+  assert.deepEqual(tipos(achados(m, { largura: 1440 })), ['imagem-sem-medida', 'recurso-falhou', 'erro-javascript']);
+  assert.deepEqual(achados(limpa, { largura: 390 }), []);
+});
+
 test('achados: no máximo 15 por tipo, com o total', () => {
   const alvos = Array.from({ length: 20 }, (_, i) => ({ seletor: `a${i}`, texto: '', largura: 10, altura: 10 }));
   const r = achados({ ...limpa, alvos }, { largura: 390 });
@@ -76,13 +92,17 @@ const CABECA = '<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 const RUIM = `${CABECA}<div style="width:600px;background:#eee">Largura fixa de seiscentos pixels</div><a href="#" style="display:block;width:20px;height:20px;background:#00f"></a><span style="display:inline-block;width:40px">R$ 1.234,56</span><style>.hero{height:100vh;background:#ddd}.fixa{height:30px}</style><div class="hero">Hero</div><img class="solta" src="${IMG}"><img class="fixa" src="${IMG}"></body></html>`;
 const ALTA = (corpo) => `${CABECA}${corpo}${Array.from({ length: 8 }, (_, i) => `<section style="height:600px;background:hsl(${i * 40},60%,60%)"><h2>Seção ${i + 1}</h2></section>`).join('')}</body></html>`;
 const BOA = `${CABECA}<h1>Tela limpa</h1><button style="width:120px;height:48px">Entrar</button></body></html>`;
+const QUEBRADA = `${CABECA}<input style="font-size:12px;width:200px;height:48px"><img src="/sumiu.png" width="10" height="10" alt=""><script>throw new Error('falha-proposital')</script></body></html>`;
 
 test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
   if (!NAVEGADOR) return t.skip('sem Edge nem Chrome');
   const servidor = http.createServer((req, res) => {
+    if (req.url.startsWith('/sumiu.png')) { res.writeHead(404); res.end(); return; }
+    if (req.url.startsWith('/favicon.ico')) { res.writeHead(204); res.end(); return; }
     res.setHeader('content-type', 'text/html; charset=utf-8');
     if (req.url.startsWith('/travada')) res.end(ALTA('<div style="position:fixed;inset:0;background:#111;z-index:9"></div>'));
     else if (req.url.startsWith('/rola')) res.end(ALTA(''));
+    else if (req.url.startsWith('/quebrada')) res.end(QUEBRADA);
     else res.end(req.url.startsWith('/ok') ? BOA : RUIM);
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
@@ -104,6 +124,18 @@ test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
     assert.ok(!/senha/i.test(fs.readFileSync(path.join(saida, 'relatorio.json'), 'utf8')));
     const ok = await conferir({ url: `${base}/ok`, saida: fs.mkdtempSync(path.join(os.tmpdir(), 'c390-teste-')), espera: 200 });
     assert.equal(ok.totalAchados, 0, JSON.stringify(ok.relatorio.rodadas.map((r) => r.achados)));
+    assert.ok(ok.relatorio.rodadas.every((r) => r.achados.length === 0), JSON.stringify(ok.relatorio.rodadas.map((r) => r.achados)));
+    const quebrada = await conferir({ url: `${base}/quebrada`, saida: fs.mkdtempSync(path.join(os.tmpdir(), 'c390-teste-')), espera: 200 });
+    for (const rodada of quebrada.relatorio.rodadas) {
+      const avisos = rodada.achados.filter((a) => a.gravidade === 'aviso');
+      const tiposAvisos = tipos(avisos);
+      if (rodada.largura === 390) assert.ok(tiposAvisos.includes('campo-fonte-pequena'), `${rodada.tema}: ${tiposAvisos}`);
+      else assert.ok(!tiposAvisos.includes('campo-fonte-pequena'), `${rodada.tema}: ${tiposAvisos}`);
+      const recurso = avisos.find((a) => a.tipo === 'recurso-falhou');
+      assert.match(recurso?.detalhe ?? '', /status 404.*sumiu\.png/);
+      assert.match(avisos.find((a) => a.tipo === 'erro-javascript')?.detalhe ?? '', /falha-proposital/);
+    }
+    assert.equal(quebrada.totalAchados, 0, JSON.stringify(quebrada.relatorio.rodadas.map((r) => r.achados)));
     const travada = await conferir({ url: `${base}/travada`, saida: fs.mkdtempSync(path.join(os.tmpdir(), 'c390-teste-')), espera: 200, rolagem: 3 });
     for (const r of travada.relatorio.rodadas) assert.ok(tipos(r.achados).includes('cena-travada'), `${r.largura} ${r.tema}: ${tipos(r.achados)}`);
     const rola = await conferir({ url: `${base}/rola`, saida: fs.mkdtempSync(path.join(os.tmpdir(), 'c390-teste-')), espera: 200, rolagem: 3 });

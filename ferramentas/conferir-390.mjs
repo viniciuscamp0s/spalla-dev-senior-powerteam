@@ -12,6 +12,8 @@
 // acusa cena travada (a rolagem andou e a tela ficou idêntica: cena fixada que não anima, preloader que não sai),
 // rolagem horizontal que só aparece no meio da página e fonte que falhou ao carregar. Ideia do scrollshot.mjs do
 // scrolltide/ai-studio-skill (MIT), reescrita do zero aqui; crédito no CREDITOS.md.
+// Avisos: campo com fonte abaixo de 16 px no celular, recurso que não carregou e
+// erro de JavaScript na carga. Ideia das checagens A-08, E-07 e E-09 do unprompted v4 (mocasus/unprompted, MIT), reescrita aqui.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -41,6 +43,7 @@ export const USO = `Uso: node ferramentas/conferir-390.mjs <url> [--login <urlDo
        [--cookie nome=valor]... [--saida <pasta>] [--espera <ms>] [--navegador <exe>] [--rolagem [paradas]]
 Mede a tela a 390 e 1440 px, em claro e escuro: rolagem horizontal, texto cortado, alvo de toque < 44 px (celular) e número partido.
 A senha só vem por variável de ambiente (--senha-env). --rolagem confere também de 0 a 100% da rolagem (padrão 10 intervalos): cena travada, rolagem horizontal no meio e fonte que falhou.
+Avisos: fonte pequena em campo no celular, recurso que não carregou e erro de JavaScript na carga.
 Exit 0 sem achado, 1 com achado, 2 erro de uso ou de ambiente.`;
 
 export function lerArgumentos(argv) {
@@ -180,9 +183,16 @@ function medirNaPagina(larg) {
     && cs(img).aspectRatio === 'auto' && !reservada(img))
     .map((img) => ({ seletor: sel(img), src: String(img.currentSrc || img.src).split('/').pop().split('?')[0].slice(0, 60) }))
     .filter((i) => !vistos.has(i.src) && vistos.add(i.src));
+  const camposPequenos = [];
+  const tiposIgnorados = new Set(['hidden', 'checkbox', 'radio', 'range', 'color', 'file', 'submit', 'button', 'image', 'reset']);
+  for (const el of document.querySelectorAll('input, textarea, select')) {
+    if (!visivel(el) || (el.tagName === 'INPUT' && tiposIgnorados.has(el.type))) continue;
+    const tamanho = parseFloat(cs(el).fontSize);
+    if (tamanho < 16) camposPequenos.push({ seletor: sel(el), tamanho: Math.round(tamanho * 10) / 10 });
+  }
   return {
     innerWidth: larg, docScrollWidth: document.documentElement.scrollWidth, bodyScrollWidth: document.body.scrollWidth,
-    cortados, vazando, alvos, numeros, vh, semMedida,
+    cortados, vazando, alvos, numeros, vh, semMedida, camposPequenos,
   };
 }
 
@@ -212,6 +222,9 @@ export function achados(medicao, { largura }) {
   };
   if (largura <= 600) avisar('altura-100vh', medicao.vh ?? [], () => 'altura em 100vh corta o fim da tela no celular; use 100dvh ou 100svh', (v) => v.seletor);
   avisar('imagem-sem-medida', medicao.semMedida ?? [], (i) => `imagem sem width/height nem aspect-ratio (a página pula ao carregar): ${i.src}`, (i) => i.seletor);
+  if (largura <= 600) avisar('campo-fonte-pequena', medicao.camposPequenos ?? [], (c) => `campo com fonte de ${c.tamanho} px; abaixo de 16 o iPhone dá zoom ao tocar`, (c) => c.seletor);
+  avisar('recurso-falhou', medicao.recursosFalhos ?? [], (r) => `recurso que não carregou (${r.motivo}): ${r.url}`, (r) => r.tipo);
+  avisar('erro-javascript', medicao.errosJs ?? [], (m) => `erro de JavaScript não tratado: ${m}`, () => 'console');
   return lista;
 }
 
@@ -370,19 +383,45 @@ export async function conferir({ url, login = null, email = null, senhaEnv = nul
     const { cdp } = aberto;
     await cdp.enviar('Page.enable');
     await cdp.enviar('Network.enable');
+    await cdp.enviar('Runtime.enable');
     for (const c of cookies) await cdp.enviar('Network.setCookie', { name: c.nome, value: c.valor, url });
     if (login) {
       const senha = env[senhaEnv];
       if (!senha) throw new Error(`a variável de ambiente ${senhaEnv} está vazia ou não existe`);
       await entrar(cdp, { login, email, senha });
     }
+    let rec = [];
+    let errs = [];
+    const requisicoes = new Map();
+    const registrarRecurso = (u, motivo, tipo) => {
+      if (!u || u.startsWith('data:') || u.startsWith('blob:')) return;
+      let limpa;
+      try { limpa = semSegredo(u).slice(0, 120); } catch { return; }
+      if (!rec.some((r) => r.url === limpa)) rec.push({ url: limpa, motivo, tipo: (tipo ?? 'outro').toLowerCase() });
+    };
+    cdp.ouvintes.push(({ method, params }) => {
+      if (method === 'Network.requestWillBeSent') requisicoes.set(params.requestId, { url: params.request.url, tipo: params.type });
+      else if (method === 'Network.responseReceived' && params.response.status >= 400) {
+        registrarRecurso(params.response.url, `status ${params.response.status}`, params.type);
+      } else if (method === 'Network.loadingFailed' && !params.canceled) {
+        const req = requisicoes.get(params.requestId);
+        registrarRecurso(req?.url, params.blockedReason ?? params.errorText, req?.tipo);
+      } else if (method === 'Runtime.exceptionThrown') {
+        const mensagem = String(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text).split(/\r?\n/, 1)[0].slice(0, 160);
+        if (!errs.includes(mensagem)) errs.push(mensagem);
+      }
+    });
     const rodadas = [];
     for (const r of RODADAS) {
       for (const tema of TEMAS) {
         await cdp.enviar('Emulation.setDeviceMetricsOverride', { width: r.largura, height: r.altura, deviceScaleFactor: r.fator, mobile: r.mobile });
         await cdp.enviar('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema === 'claro' ? 'light' : 'dark' }] });
+        rec = [];
+        errs = [];
         await navegar(cdp, url, espera);
         const medicao = await cdp.avaliar(`(${medirNaPagina.toString()})(${r.largura})`);
+        medicao.recursosFalhos = [...rec];
+        medicao.errosJs = [...errs];
         const png = (await cdp.enviar('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })).data;
         const arquivo = path.join(pasta, `${r.largura}-${tema}.png`);
         fs.writeFileSync(arquivo, Buffer.from(png, 'base64'));
