@@ -14,6 +14,8 @@
 // scrolltide/ai-studio-skill (MIT), reescrita do zero aqui; crédito no CREDITOS.md.
 // Avisos: campo com fonte abaixo de 16 px no celular, recurso que não carregou e
 // erro de JavaScript na carga. Ideia das checagens A-08, E-07 e E-09 do unprompted v4 (mocasus/unprompted, MIT), reescrita aqui.
+// Aviso de deslocamento de layout medido (CLS > 0,1), que não reprova. Ideia da skill fix-layout-shift de
+// emilkowalski/skills (MIT), reescrita aqui; crédito no CREDITOS.md.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -43,7 +45,7 @@ export const USO = `Uso: node ferramentas/conferir-390.mjs <url> [--login <urlDo
        [--cookie nome=valor]... [--saida <pasta>] [--espera <ms>] [--navegador <exe>] [--rolagem [paradas]]
 Mede a tela a 390 e 1440 px, em claro e escuro: rolagem horizontal, texto cortado, alvo de toque < 44 px (celular) e número partido.
 A senha só vem por variável de ambiente (--senha-env). --rolagem confere também de 0 a 100% da rolagem (padrão 10 intervalos): cena travada, rolagem horizontal no meio e fonte que falhou.
-Avisos: fonte pequena em campo no celular, recurso que não carregou e erro de JavaScript na carga.
+Avisos: fonte pequena em campo no celular, recurso que não carregou, erro de JavaScript na carga e deslocamento de layout (CLS acima de 0,1).
 Exit 0 sem achado, 1 com achado, 2 erro de uso ou de ambiente.`;
 
 export function lerArgumentos(argv) {
@@ -196,6 +198,45 @@ function medirNaPagina(larg) {
   };
 }
 
+// Roda dentro da página (serializada por toString): soma o deslocamento de layout (CLS) que já aconteceu, sem decisão.
+// Devolve Promise: o observador só entrega as entradas já ocorridas depois de um instante.
+function medirDeslocamentoNaPagina() {
+  if (!PerformanceObserver.supportedEntryTypes?.includes('layout-shift')) return Promise.resolve({ cls: null, elementos: [] });
+  // sel é cópia da de medirNaPagina: a função é serializada sozinha e não enxerga o resto do arquivo.
+  const sel = (el) => {
+    let s = el.tagName.toLowerCase();
+    if (el.id) s += `#${CSS.escape(el.id)}`;
+    else {
+      const c = [...el.classList].slice(0, 2);
+      if (c.length) s += `.${c.map((x) => CSS.escape(x)).join('.')}`;
+    }
+    if (el.parentElement) s += `:nth-child(${[...el.parentElement.children].indexOf(el) + 1})`;
+    return s.slice(0, 80);
+  };
+  const arredondar = (n) => Math.round(n * 1000) / 1000;
+  return new Promise((ok) => {
+    const entradas = [];
+    const obs = new PerformanceObserver((lista) => entradas.push(...lista.getEntries()));
+    obs.observe({ type: 'layout-shift', buffered: true });
+    setTimeout(() => {
+      obs.disconnect();
+      const validas = entradas.filter((e) => !e.hadRecentInput);
+      const por = new Map();
+      for (const e of validas) {
+        for (const s of e.sources ?? []) {
+          if (!(s.node instanceof Element)) continue;
+          const k = sel(s.node);
+          por.set(k, (por.get(k) ?? 0) + e.value);
+        }
+      }
+      ok({
+        cls: arredondar(validas.reduce((n, e) => n + e.value, 0)),
+        elementos: [...por].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([seletor, valor]) => ({ seletor, valor: arredondar(valor) })),
+      });
+    }, 300);
+  });
+}
+
 // Decisão pura sobre a medição bruta (é a que o teste cobre).
 export function achados(medicao, { largura }) {
   const lista = [];
@@ -225,6 +266,8 @@ export function achados(medicao, { largura }) {
   if (largura <= 600) avisar('campo-fonte-pequena', medicao.camposPequenos ?? [], (c) => `campo com fonte de ${c.tamanho} px; abaixo de 16 o iPhone dá zoom ao tocar`, (c) => c.seletor);
   avisar('recurso-falhou', medicao.recursosFalhos ?? [], (r) => `recurso que não carregou (${r.motivo}): ${r.url}`, (r) => r.tipo);
   avisar('erro-javascript', medicao.errosJs ?? [], (m) => `erro de JavaScript não tratado: ${m}`, () => 'console');
+  const d = medicao.deslocamento;
+  avisar('deslocamento-layout', d?.cls > 0.1 ? [d] : [], (x) => `a página se desloca sozinha ao carregar (CLS ${x.cls}; acima de 0,1 o Google considera ruim)${x.elementos?.[0] ? `; mais deslocado: ${x.elementos[0].seletor}` : ''}`, (x) => x.elementos?.[0]?.seletor ?? 'documento');
   return lista;
 }
 
@@ -420,6 +463,7 @@ export async function conferir({ url, login = null, email = null, senhaEnv = nul
         errs = [];
         await navegar(cdp, url, espera);
         const medicao = await cdp.avaliar(`(${medirNaPagina.toString()})(${r.largura})`);
+        medicao.deslocamento = await cdp.avaliar(`(${medirDeslocamentoNaPagina.toString()})()`);
         medicao.recursosFalhos = [...rec];
         medicao.errosJs = [...errs];
         const png = (await cdp.enviar('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })).data;

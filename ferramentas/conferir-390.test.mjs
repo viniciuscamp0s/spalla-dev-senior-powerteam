@@ -47,6 +47,20 @@ test('avisos (não reprovam): fonte pequena só no celular, recurso e JavaScript
   assert.deepEqual(achados(limpa, { largura: 390 }), []);
 });
 
+test('aviso deslocamento-layout: só acima de 0,1, em toda largura, e nunca reprova', () => {
+  const d = { cls: 0.24, elementos: [{ seletor: 'main.conteudo', valor: 0.24 }] };
+  for (const largura of [390, 1440]) {
+    const l = achados({ ...limpa, deslocamento: d }, { largura });
+    assert.deepEqual(tipos(l), ['deslocamento-layout']);
+    assert.equal(l[0].gravidade, 'aviso');
+    assert.equal(l[0].onde, 'main.conteudo');
+    assert.match(l[0].detalhe, /CLS 0\.24/);
+  }
+  assert.equal(achados({ ...limpa, deslocamento: { cls: 0.24, elementos: [] } }, { largura: 390 })[0].onde, 'documento');
+  assert.deepEqual(achados({ ...limpa, deslocamento: { cls: 0.1, elementos: [] } }, { largura: 390 }), []);
+  assert.deepEqual(achados({ ...limpa, deslocamento: { cls: null, elementos: [] } }, { largura: 390 }), []);
+});
+
 test('achados: no máximo 15 por tipo, com o total', () => {
   const alvos = Array.from({ length: 20 }, (_, i) => ({ seletor: `a${i}`, texto: '', largura: 10, altura: 10 }));
   const r = achados({ ...limpa, alvos }, { largura: 390 });
@@ -92,6 +106,8 @@ const CABECA = '<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 const RUIM = `${CABECA}<div style="width:600px;background:#eee">Largura fixa de seiscentos pixels</div><a href="#" style="display:block;width:20px;height:20px;background:#00f"></a><span style="display:inline-block;width:40px">R$ 1.234,56</span><style>.hero{height:100vh;background:#ddd}.fixa{height:30px}</style><div class="hero">Hero</div><img class="solta" src="${IMG}"><img class="fixa" src="${IMG}"></body></html>`;
 const ALTA = (corpo) => `${CABECA}${corpo}${Array.from({ length: 8 }, (_, i) => `<section style="height:600px;background:hsl(${i * 40},60%,60%)"><h2>Seção ${i + 1}</h2></section>`).join('')}</body></html>`;
 const BOA = `${CABECA}<h1>Tela limpa</h1><button style="width:120px;height:48px">Entrar</button></body></html>`;
+// Texto que enche a janela nas duas larguras e uma faixa de 400 px que entra no topo 900 ms depois (já pintada: deslocamento antes da primeira pintura não conta): CLS bem acima de 0,1.
+const PULA = `${CABECA}<p style="font-size:24px">${'Texto da página que será empurrado. '.repeat(100)}</p><script>setTimeout(() => { const d = document.createElement('div'); d.style.height = '400px'; document.body.prepend(d); }, 900)</script></body></html>`;
 const QUEBRADA = `${CABECA}<input style="font-size:12px;width:200px;height:48px"><img src="/sumiu.png" width="10" height="10" alt=""><script>throw new Error('falha-proposital')</script></body></html>`;
 
 test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
@@ -103,6 +119,7 @@ test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
     if (req.url.startsWith('/travada')) res.end(ALTA('<div style="position:fixed;inset:0;background:#111;z-index:9"></div>'));
     else if (req.url.startsWith('/rola')) res.end(ALTA(''));
     else if (req.url.startsWith('/quebrada')) res.end(QUEBRADA);
+    else if (req.url.startsWith('/pula')) res.end(PULA);
     else res.end(req.url.startsWith('/ok') ? BOA : RUIM);
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
@@ -141,6 +158,9 @@ test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
     const rola = await conferir({ url: `${base}/rola`, saida: fs.mkdtempSync(path.join(os.tmpdir(), 'c390-teste-')), espera: 200, rolagem: 3 });
     assert.equal(rola.totalAchados, 0, JSON.stringify(rola.relatorio.rodadas.map((r) => r.achados)));
     assert.equal(rola.relatorio.rodadas[0].paradas.length, 4);
+    const pula = await conferir({ url: `${base}/pula`, saida: fs.mkdtempSync(path.join(os.tmpdir(), 'c390-teste-')), espera: 2000 });
+    for (const r of pula.relatorio.rodadas) assert.ok(tipos(r.achados).includes('deslocamento-layout'), `${r.largura} ${r.tema}: ${tipos(r.achados)}`);
+    assert.equal(pula.totalAchados, 0, JSON.stringify(pula.relatorio.rodadas.map((r) => r.achados)));
   } finally {
     servidor.close();
   }

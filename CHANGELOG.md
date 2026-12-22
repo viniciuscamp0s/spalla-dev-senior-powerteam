@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 (22/12/2026)
+
+- [`conferir-390`](ferramentas/conferir-390.mjs): novo aviso **deslocamento de layout** (CLS), medido no navegador real em
+  todas as larguras e temas. Passou de 0,1, o relatório diz o valor e o elemento que mais se moveu; não reprova a
+  página. Deslocamento causado por ação de quem usa não conta, e o que acontece antes da primeira pintura também não.
+  Ideia da skill `fix-layout-shift` de emilkowalski/skills (MIT), com código nosso.
+
 ## 1.7.0 (18/12/2026)
 
 - [`route`](skills/route/SKILL.md) 2.1: **o Gemini CLI vira segundo executor** (`/route gemini "<tarefa>"`, ou sozinho
