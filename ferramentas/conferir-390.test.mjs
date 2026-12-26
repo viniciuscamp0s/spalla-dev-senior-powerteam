@@ -61,6 +61,12 @@ test('aviso deslocamento-layout: só acima de 0,1, em toda largura, e nunca repr
   assert.deepEqual(achados({ ...limpa, deslocamento: { cls: null, elementos: [] } }, { largura: 390 }), []);
 });
 
+test('aviso contraste-baixo: diz a razão, as cores e quantos textos, e nunca reprova', () => {
+  const contraste = [{ razao: 3.7, minimo: 4.5, cor: 'rgb(169, 112, 26)', fundo: 'rgb(247, 243, 236)', texto: 'Como é diferente', textos: 4 }];
+  const l = achados({ ...limpa, contraste }, { largura: 390 });
+  assert.deepEqual(l, [{ tipo: 'contraste-baixo', gravidade: 'aviso', detalhe: 'contraste 3.7 (mínimo 4.5): rgb(169, 112, 26) sobre rgb(247, 243, 236), em 4 texto(s)', onde: 'Como é diferente', total: 1 }]);
+});
+
 test('achados: no máximo 15 por tipo, com o total', () => {
   const alvos = Array.from({ length: 20 }, (_, i) => ({ seletor: `a${i}`, texto: '', largura: 10, altura: 10 }));
   const r = achados({ ...limpa, alvos }, { largura: 390 });
@@ -109,6 +115,13 @@ const BOA = `${CABECA}<h1>Tela limpa</h1><button style="width:120px;height:48px"
 // Texto que enche a janela nas duas larguras e uma faixa de 400 px que entra no topo 900 ms depois (já pintada: deslocamento antes da primeira pintura não conta): CLS bem acima de 0,1.
 const PULA = `${CABECA}<p style="font-size:24px">${'Texto da página que será empurrado. '.repeat(100)}</p><script>setTimeout(() => { const d = document.createElement('div'); d.style.height = '400px'; document.body.prepend(d); }, 900)</script></body></html>`;
 const QUEBRADA = `${CABECA}<input style="font-size:12px;width:200px;height:48px"><img src="/sumiu.png" width="10" height="10" alt=""><script>throw new Error('falha-proposital')</script></body></html>`;
+// Três textos ruins (dois do mesmo par) e, em seguida, tudo o que NÃO pode virar aviso.
+const CONTRASTE = `${CABECA}<p style="color:#a9701a;background:#f7f3ec;font-size:12px">ruim um</p><p style="color:#a9701a;background:#f7f3ec;font-size:12px;opacity:0">ruim dois</p><p style="color:#fff;background:#35cc74;font-size:30px">ruim grande</p>
+<p style="color:#a9701a;background:#f7f3ec;font-size:30px">grande passa</p><p style="color:#111">preto passa</p>
+<div style="background:linear-gradient(#111,#222)"><p style="color:#fff">sobre gradiente</p></div>
+<div style="position:relative"><div style="position:absolute;inset:0;background:#111"></div><p style="position:relative;color:#fff">sobre camada</p></div>
+<div style="background:rgba(0,0,0,.8)"><p style="color:#fff">sobre transparência</p></div>
+<p aria-hidden="true" style="color:#eee">enfeite</p></body></html>`;
 
 test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
   if (!NAVEGADOR) return t.skip('sem Edge nem Chrome');
@@ -120,6 +133,7 @@ test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
     else if (req.url.startsWith('/rola')) res.end(ALTA(''));
     else if (req.url.startsWith('/quebrada')) res.end(QUEBRADA);
     else if (req.url.startsWith('/pula')) res.end(PULA);
+    else if (req.url.startsWith('/contraste')) res.end(CONTRASTE);
     else res.end(req.url.startsWith('/ok') ? BOA : RUIM);
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
@@ -161,6 +175,11 @@ test('ponta a ponta no navegador real', { timeout: 120_000 }, async (t) => {
     const pula = await conferir({ url: `${base}/pula`, saida: fs.mkdtempSync(path.join(os.tmpdir(), 'c390-teste-')), espera: 2000 });
     for (const r of pula.relatorio.rodadas) assert.ok(tipos(r.achados).includes('deslocamento-layout'), `${r.largura} ${r.tema}: ${tipos(r.achados)}`);
     assert.equal(pula.totalAchados, 0, JSON.stringify(pula.relatorio.rodadas.map((r) => r.achados)));
+    const cont = await conferir({ url: `${base}/contraste`, saida, espera: 200 });
+    for (const r of cont.relatorio.rodadas) {
+      const c = r.achados.filter((a) => a.tipo === 'contraste-baixo').map((a) => `${a.onde}|${a.detalhe}`);
+      assert.deepEqual(c, ['ruim grande|contraste 2 (mínimo 3): rgb(255, 255, 255) sobre rgb(53, 204, 116), em 1 texto(s)', 'ruim um|contraste 3.7 (mínimo 4.5): rgb(169, 112, 26) sobre rgb(247, 243, 236), em 2 texto(s)']);
+    }
   } finally {
     servidor.close();
   }

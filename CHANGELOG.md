@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0 (26/12/2026)
+
+- [`conferir-390`](ferramentas/conferir-390.mjs): novo aviso **contraste baixo**. Todo texto abaixo do WCAG AA (4,5:1; 3:1 em
+  texto grande, a partir de 24 px, ou 18,66 px em negrito) sai no relatório com a razão medida, as duas cores, um trecho e
+  quantos textos têm o mesmo par. Vale em todas as larguras e temas e não reprova a página. Texto à espera da animação de
+  entrada (opacidade 0) conta como visível.
+- **Erro corrigido → regra:** um detector estático de contraste acusava "branco sobre branco" em 18 textos de cada página
+  conferida, todos alarme falso. Aqui o fundo é o que o navegador pintou, e quando não dá para saber o que está atrás do texto
+  (imagem, gradiente, camada por cima, pseudo-elemento, transparência) não há aviso: alarme falso ensina a ignorar o relatório.
+- Ideia da regra `low-contrast` do [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0), com código nosso.
+
 ## 1.8.0 (22/12/2026)
 
 - [`conferir-390`](ferramentas/conferir-390.mjs): novo aviso **deslocamento de layout** (CLS), medido no navegador real em

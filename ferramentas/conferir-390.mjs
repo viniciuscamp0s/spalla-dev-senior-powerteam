@@ -16,6 +16,10 @@
 // erro de JavaScript na carga. Ideia das checagens A-08, E-07 e E-09 do unprompted v4 (mocasus/unprompted, MIT), reescrita aqui.
 // Aviso de deslocamento de layout medido (CLS > 0,1), que não reprova. Ideia da skill fix-layout-shift de
 // emilkowalski/skills (MIT), reescrita aqui; crédito no CREDITOS.md.
+// Aviso de contraste do texto abaixo do WCAG AA, medido com o fundo que o navegador pintou. Fundo que não dá para saber
+// (imagem, gradiente, transparência) não vira aviso: um detector estático, que lê só o código, acusava "branco sobre branco"
+// em 18 textos de cada página conferida, todos alarme falso. Ideia da regra low-contrast do impeccable (pbakaus/impeccable,
+// Apache-2.0), reescrita aqui; crédito no CREDITOS.md.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -45,7 +49,7 @@ export const USO = `Uso: node ferramentas/conferir-390.mjs <url> [--login <urlDo
        [--cookie nome=valor]... [--saida <pasta>] [--espera <ms>] [--navegador <exe>] [--rolagem [paradas]]
 Mede a tela a 390 e 1440 px, em claro e escuro: rolagem horizontal, texto cortado, alvo de toque < 44 px (celular) e número partido.
 A senha só vem por variável de ambiente (--senha-env). --rolagem confere também de 0 a 100% da rolagem (padrão 10 intervalos): cena travada, rolagem horizontal no meio e fonte que falhou.
-Avisos: fonte pequena em campo no celular, recurso que não carregou, erro de JavaScript na carga e deslocamento de layout (CLS acima de 0,1).
+Avisos: fonte pequena em campo no celular, recurso que não carregou, erro de JavaScript na carga, deslocamento de layout (CLS acima de 0,1) e contraste de texto abaixo do WCAG AA.
 Exit 0 sem achado, 1 com achado, 2 erro de uso ou de ambiente.`;
 
 export function lerArgumentos(argv) {
@@ -237,6 +241,54 @@ function medirDeslocamentoNaPagina() {
   });
 }
 
+// Roda dentro da página (serializada por toString): texto com contraste abaixo do WCAG AA, agrupado por par de cores.
+function medirContrasteNaPagina() {
+  const cor = (c) => {
+    const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(c);
+    return m && { rgb: [+m[1], +m[2], +m[3]], a: m[4] === undefined ? 1 : +m[4] };
+  };
+  const luz = (c) => c.rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const cruza = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  // null = não dá para saber o que está atrás do texto.
+  const fundo = (el) => {
+    const r = el.getBoundingClientRect();
+    for (let p = el; p; p = p.parentElement) {
+      const c = getComputedStyle(p);
+      // Opacidade 0 é bloco à espera da animação de entrada: conta como visível.
+      if ((+c.opacity > 0 && +c.opacity < 1) || c.backgroundImage !== 'none' || c.mixBlendMode !== 'normal') return null;
+      if (['::before', '::after'].some((x) => { const s = getComputedStyle(p, x); return s.content !== 'none' && s.content !== 'normal' && s.position === 'absolute' && (s.backgroundImage !== 'none' || cor(s.backgroundColor)?.a !== 0); })) return null;
+      if ([...p.children].some((f) => !f.contains(el) && ['absolute', 'fixed'].includes(getComputedStyle(f).position) && cruza(f.getBoundingClientRect(), r))) return null;
+      if ([...p.querySelectorAll('img, video, canvas')].some((m) => cruza(m.getBoundingClientRect(), r))) return null;
+      const f = cor(c.backgroundColor);
+      if (!f || (f.a > 0 && f.a < 1)) return null;
+      if (f.a === 1) return f;
+      if (p !== el && ['absolute', 'fixed'].includes(c.position)) return null;
+    }
+    return { rgb: [255, 255, 255], a: 1 };
+  };
+  const pares = new Map();
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.closest('[aria-hidden="true"], :disabled, script, style, noscript, svg')) continue;
+    const texto = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+    const c = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (!texto || c.visibility === 'hidden' || r.width < 2 || r.height < 2) continue;
+    const frente = cor(c.color);
+    const tras = frente?.a === 1 && fundo(el);
+    if (!tras) continue;
+    const [a, b] = [luz(frente), luz(tras)].sort((x, y) => y - x);
+    const razao = (a + 0.05) / (b + 0.05);
+    const px = parseFloat(c.fontSize);
+    const minimo = px >= 24 || (px >= 18.66 && +c.fontWeight >= 700) ? 3 : 4.5;
+    if (razao >= minimo) continue;
+    const chave = `${frente.rgb} ${tras.rgb} ${minimo}`;
+    const par = pares.get(chave) ?? { razao: Math.floor(razao * 10) / 10, minimo, cor: c.color, fundo: `rgb(${tras.rgb.join(', ')})`, texto: texto.slice(0, 40), textos: 0 };
+    par.textos += 1;
+    pares.set(chave, par);
+  }
+  return [...pares.values()].sort((x, y) => x.razao - y.razao);
+}
+
 // Decisão pura sobre a medição bruta (é a que o teste cobre).
 export function achados(medicao, { largura }) {
   const lista = [];
@@ -268,6 +320,7 @@ export function achados(medicao, { largura }) {
   avisar('erro-javascript', medicao.errosJs ?? [], (m) => `erro de JavaScript não tratado: ${m}`, () => 'console');
   const d = medicao.deslocamento;
   avisar('deslocamento-layout', d?.cls > 0.1 ? [d] : [], (x) => `a página se desloca sozinha ao carregar (CLS ${x.cls}; acima de 0,1 o Google considera ruim)${x.elementos?.[0] ? `; mais deslocado: ${x.elementos[0].seletor}` : ''}`, (x) => x.elementos?.[0]?.seletor ?? 'documento');
+  avisar('contraste-baixo', medicao.contraste ?? [], (c) => `contraste ${c.razao} (mínimo ${c.minimo}): ${c.cor} sobre ${c.fundo}, em ${c.textos} texto(s)`, (c) => c.texto);
   return lista;
 }
 
@@ -464,6 +517,7 @@ export async function conferir({ url, login = null, email = null, senhaEnv = nul
         await navegar(cdp, url, espera);
         const medicao = await cdp.avaliar(`(${medirNaPagina.toString()})(${r.largura})`);
         medicao.deslocamento = await cdp.avaliar(`(${medirDeslocamentoNaPagina.toString()})()`);
+        medicao.contraste = await cdp.avaliar(`(${medirContrasteNaPagina.toString()})()`);
         medicao.recursosFalhos = [...rec];
         medicao.errosJs = [...errs];
         const png = (await cdp.enviar('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })).data;
